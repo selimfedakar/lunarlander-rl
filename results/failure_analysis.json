@@ -1,0 +1,26 @@
+{
+ "qlearning": {
+  "success (return >= 200)": 12,
+  "landed, return < 200": 8,
+  "timeout (1000 steps, hovering)": 19,
+  "crash / out of screen": 61,
+  "mean episode length": 438.48,
+  "mean main-engine steps": 162.95
+ },
+ "sarsa": {
+  "success (return >= 200)": 8,
+  "landed, return < 200": 5,
+  "timeout (1000 steps, hovering)": 20,
+  "crash / out of screen": 67,
+  "mean episode length": 431.57,
+  "mean main-engine steps": 135.17
+ },
+ "dqn": {
+  "success (return >= 200)": 96,
+  "landed, return < 200": 0,
+  "timeout (1000 steps, hovering)": 1,
+  "crash / out of screen": 3,
+  "mean episode length": 239.21,
+  "mean main-engine steps": 107.13
+ }
+}

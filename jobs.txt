@@ -1,0 +1,36 @@
+python3 src/dqn.py --seed 0 --steps 150000 --save_model --out results/main/dqn_s0.json
+python3 src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.9997 --save_q --out results/main/qlearning_s0.json
+python3 src/dqn.py --seed 1 --steps 150000 --out results/main/dqn_s1.json
+python3 src/tabular.py --algo sarsa --seed 0 --episodes 20000 --decay 0.9997 --save_q --out results/main/sarsa_s0.json
+python3 src/dqn.py --seed 2 --steps 150000 --out results/main/dqn_s2.json
+python3 src/tabular.py --algo qlearning --seed 1 --episodes 20000 --decay 0.9997 --out results/main/qlearning_s1.json
+python3 src/dqn.py --seed 3 --steps 150000 --out results/main/dqn_s3.json
+python3 src/tabular.py --algo sarsa --seed 1 --episodes 20000 --decay 0.9997 --out results/main/sarsa_s1.json
+python3 src/dqn.py --seed 4 --steps 150000 --out results/main/dqn_s4.json
+python3 src/tabular.py --algo qlearning --seed 2 --episodes 20000 --decay 0.9997 --out results/main/qlearning_s2.json
+python3 src/tabular.py --algo sarsa --seed 2 --episodes 20000 --decay 0.9997 --out results/main/sarsa_s2.json
+python3 src/tabular.py --algo qlearning --seed 3 --episodes 20000 --decay 0.9997 --out results/main/qlearning_s3.json
+python3 src/tabular.py --algo sarsa --seed 3 --episodes 20000 --decay 0.9997 --out results/main/sarsa_s3.json
+python3 src/tabular.py --algo qlearning --seed 4 --episodes 20000 --decay 0.9997 --out results/main/qlearning_s4.json
+python3 src/tabular.py --algo sarsa --seed 4 --episodes 20000 --decay 0.9997 --out results/main/sarsa_s4.json
+python3 src/dqn.py --seed 0 --steps 150000 --target_update 1 --out results/abl/dqn_notarget_s0.json
+python3 src/dqn.py --seed 1 --steps 150000 --target_update 1 --out results/abl/dqn_notarget_s1.json
+python3 src/dqn.py --seed 2 --steps 150000 --target_update 1 --out results/abl/dqn_notarget_s2.json
+python3 src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.9997 --bins 4 --out results/abl/q_bins4_s0.json
+python3 src/tabular.py --algo qlearning --seed 1 --episodes 20000 --decay 0.9997 --bins 4 --out results/abl/q_bins4_s1.json
+python3 src/tabular.py --algo qlearning --seed 2 --episodes 20000 --decay 0.9997 --bins 4 --out results/abl/q_bins4_s2.json
+python3 src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.9997 --bins 8 --out results/abl/q_bins8_s0.json
+python3 src/tabular.py --algo qlearning --seed 1 --episodes 20000 --decay 0.9997 --bins 8 --out results/abl/q_bins8_s1.json
+python3 src/tabular.py --algo qlearning --seed 2 --episodes 20000 --decay 0.9997 --bins 8 --out results/abl/q_bins8_s2.json
+python3 src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.999 --out results/abl/q_fastdecay_s0.json
+python3 src/tabular.py --algo qlearning --seed 1 --episodes 20000 --decay 0.999 --out results/abl/q_fastdecay_s1.json
+python3 src/tabular.py --algo qlearning --seed 2 --episodes 20000 --decay 0.999 --out results/abl/q_fastdecay_s2.json
+python3 src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.99985 --out results/abl/q_slowdecay_s0.json
+python3 src/tabular.py --algo qlearning --seed 1 --episodes 20000 --decay 0.99985 --out results/abl/q_slowdecay_s1.json
+python3 src/tabular.py --algo qlearning --seed 2 --episodes 20000 --decay 0.99985 --out results/abl/q_slowdecay_s2.json
+python3 src/dqn.py --seed 0 --steps 150000 --keep_best --eval_episodes 20 --save_model --out results/best/dqn_s0.json
+python3 src/dqn.py --seed 1 --steps 150000 --keep_best --eval_episodes 20 --out results/best/dqn_s1.json
+python3 src/dqn.py --seed 2 --steps 150000 --keep_best --eval_episodes 20 --out results/best/dqn_s2.json
+python3 src/dqn.py --seed 3 --steps 150000 --keep_best --eval_episodes 20 --out results/best/dqn_s3.json
+python3 src/dqn.py --seed 4 --steps 150000 --keep_best --eval_episodes 20 --out results/best/dqn_s4.json
+python3 src/dqn.py --seed 3 --steps 150000 --save_model --out results/collapse/dqn_s3.json

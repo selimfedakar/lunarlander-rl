@@ -1,0 +1,18 @@
+{
+ "DQNRET": "248.5",
+ "DQNSUCC": "87",
+ "DQNLAST": "55.7",
+ "QRET": "-4.6",
+ "QSUCC": "8",
+ "SRET": "-17.0",
+ "SSUCC": "6",
+ "RANDRET": "-180.8",
+ "HEURRET": "241.0",
+ "QSTEPSX": "41",
+ "QSTEPS": "$\\approx$6.2M",
+ "DQNEPS": "$\\approx$436",
+ "QTIME": "8--9",
+ "DQNTIME": "9",
+ "TOTALH": "6 CPU-hours (about 3.5 hours of wall-clock time)",
+ "QVSS": "Q-learning learns faster, but the final difference is smaller than the variation across seeds."
+}

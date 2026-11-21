@@ -1,0 +1,60 @@
+{
+ "main": {
+  "label": "from-scratch DQN, 50k buffer [main]",
+  "n": 5,
+  "final_mean": 216.84700204250967,
+  "final_std": 40.22281331708474,
+  "per_seed": [
+   216.6,
+   162.6,
+   248.7,
+   272.2,
+   184.1
+  ],
+  "succ_mean": 73.2,
+  "succ_std": 15.289211882893113,
+  "solved": 3
+ },
+ "notarget_smallbuf": {
+  "label": "no target net + 2k buffer (aggressive)",
+  "n": 3,
+  "final_mean": -587.0274762242148,
+  "final_std": 0.0,
+  "per_seed": [
+   -587.0,
+   -587.0,
+   -587.0
+  ],
+  "succ_mean": 0.0,
+  "succ_std": 0.0,
+  "solved": 0
+ },
+ "buf2k": {
+  "label": "2k buffer, target net on",
+  "n": 3,
+  "final_mean": -52.1131924491541,
+  "final_std": 4.539975870793659,
+  "per_seed": [
+   -46.3,
+   -57.4,
+   -52.7
+  ],
+  "succ_mean": 12.333333333333334,
+  "succ_std": 5.734883511361751,
+  "solved": 0
+ },
+ "buf500": {
+  "label": "500 buffer, target net on",
+  "n": 3,
+  "final_mean": -19.95850736398781,
+  "final_std": 81.74118126159479,
+  "per_seed": [
+   79.5,
+   -120.7,
+   -18.7
+  ],
+  "succ_mean": 27.333333333333332,
+  "succ_std": 13.072447700751718,
+  "solved": 0
+ }
+}

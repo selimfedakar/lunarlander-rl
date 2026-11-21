@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landing on the Moon with RL: Tabular TD vs. DQN on LunarLander</title>
+<meta name="description" content="CMP4501 Fall 2026, Group 9: Q-learning, SARSA and DQN on Gymnasium LunarLander-v3.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1f2328; --muted:#5b6470; --line:#e6e8eb; --accent:#363636; --bg:#ffffff; --soft:#f6f7f9;
+          --q:#1f77b4; --s:#2ca02c; --d:#d62728; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Noto Sans',system-ui,sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 24px; }
+  header { text-align:center; padding:56px 0 24px; }
+  h1 { font-family:'Google Sans',sans-serif; font-weight:500; font-size:2.4rem; line-height:1.2; margin:0 0 18px; }
+  .authors { font-size:1.15rem; }
+  .authors span { margin:0 10px; white-space:nowrap; }
+  .affil { color:var(--muted); margin-top:6px; }
+  .links { margin:22px 0 8px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:8px; background:var(--accent); color:#fff; text-decoration:none;
+         padding:9px 18px; border-radius:999px; font-family:'Google Sans',sans-serif; font-size:0.98rem; }
+  .btn:hover { background:#000; }
+  .btn svg { width:18px; height:18px; fill:currentColor; }
+  .teaser { margin:24px auto 8px; }
+  .teaser video { width:100%; border-radius:10px; background:#000; display:block; }
+  .caption { color:var(--muted); font-size:0.95rem; text-align:center; margin-top:8px; }
+  section { padding:30px 0; border-top:1px solid var(--line); }
+  h2 { font-family:'Google Sans',sans-serif; font-weight:500; font-size:1.7rem; text-align:center; margin:0 0 18px; }
+  h3 { font-family:'Google Sans',sans-serif; font-weight:500; font-size:1.2rem; margin:22px 0 8px; }
+  p { margin:0 0 12px; }
+  .abstract { text-align:justify; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .card { background:var(--soft); border-radius:10px; padding:12px; }
+  .card video { width:100%; border-radius:6px; display:block; background:#000; }
+  .card .t { font-family:'Google Sans',sans-serif; font-weight:500; margin-top:8px; }
+  .card .s { color:var(--muted); font-size:0.9rem; }
+  img.fig { width:100%; border-radius:6px; border:1px solid var(--line); background:#fff; }
+  table { border-collapse:collapse; width:100%; font-size:0.97rem; margin:8px 0; }
+  th, td { padding:8px 10px; text-align:center; border-bottom:1px solid var(--line); }
+  th { font-family:'Google Sans',sans-serif; font-weight:500; border-bottom:2px solid var(--ink); }
+  td:first-child, th:first-child { text-align:left; }
+  tr.best td { font-weight:600; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .eq { background:var(--soft); border-radius:8px; padding:10px 14px; font-family:'Times New Roman',serif; font-size:1.08rem; text-align:center; margin:8px 0 12px; overflow-x:auto; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:8px 0 6px; }
+  .stat { background:var(--soft); border-radius:10px; padding:14px; text-align:center; }
+  .stat b { display:block; font-family:'Google Sans',sans-serif; font-size:1.8rem; font-weight:500; }
+  .stat span { color:var(--muted); font-size:0.9rem; }
+  pre { background:var(--soft); border-radius:8px; padding:14px; overflow-x:auto; font-size:0.85rem; }
+  footer { color:var(--muted); font-size:0.88rem; text-align:center; padding:30px 0 50px; border-top:1px solid var(--line); }
+  @media (max-width:600px){ h1{font-size:1.8rem;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Landing on the Moon with Reinforcement Learning:<br>Tabular TD Control vs. Deep Q-Networks</h1>
+  <div class="authors">
+    <span>Ahmet Selim Fedakar</span><span>Hatice Nur Tanrıverdi</span><span>Pedram Sotoudeh</span>
+  </div>
+  <div class="affil">Bahçeşehir University · CMP4501 Introduction to AI and Expert Systems · Fall 2026 · Group 9</div>
+  <div class="links">
+    <a class="btn" href="report.pdf"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>Report (PDF)</a>
+    <a class="btn" href="https://github.com/your-username/lunarlander-rl"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+    <a class="btn" href="#videos"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Videos</a>
+  </div>
+</header>
+
+<div class="teaser">
+  <div class="grid">
+    <div class="card"><video src="videos/random.mp4" autoplay muted loop playsinline></video>
+      <div class="t">Random agent</div><div class="s">return −103.1</div></div>
+    <div class="card"><video src="videos/qlearning.mp4" autoplay muted loop playsinline></video>
+      <div class="t">Tabular Q-learning</div><div class="s">return +30.6</div></div>
+    <div class="card"><video src="videos/dqn.mp4" autoplay muted loop playsinline></video>
+      <div class="t">DQN</div><div class="s">return +272.2</div></div>
+  </div>
+  <p class="caption">Typical (median-return) test episodes of three agents on the same 20 unseen start conditions.</p>
+</div>
+
+<section>
+  <h2>Abstract</h2>
+  <p class="abstract">In LunarLander an agent has to fly a small spacecraft onto a landing pad with three engines. The state is continuous, the terrain and the initial push are random, and one mistake at touchdown costs 100 points. We compare tabular Q-learning and tabular SARSA on a discretized state with a Deep Q-Network (DQN) on the raw state, against a random agent and Gymnasium's hand-written heuristic controller. Over 5 seeds and 100 greedy test episodes per seed, DQN reaches an average return of 248.5 and lands successfully 87% of the time after 150k environment steps, when we test the best checkpoint found during training. With the last network instead, one of five seeds collapses and the average drops to 55.7. Tabular Q-learning and SARSA reach −4.6 and −17.0 with about 41 times more environment steps: much better than random (−180.8), but far from solving the task.</p>
+  <div class="stats">
+    <div class="stat"><b>248.5</b><span>DQN average test return</span></div>
+    <div class="stat"><b>87%</b><span>DQN successful landings</span></div>
+    <div class="stat"><b>−4.6</b><span>Tabular Q-learning return</span></div>
+    <div class="stat"><b>~41×</b><span>more steps used by the tabular agents</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>The Problem</h2>
+  <p>The agent controls a lander with a main engine and two side engines (4 discrete actions: no-op, left, main, right). It observes an 8-dimensional state: position <i>(x, y)</i>, velocity, angle, angular velocity and two leg-contact flags. The terrain and the initial push are random in every episode. The reward pays for moving towards the pad, slowing down and staying level, charges fuel for each engine firing, and gives −100 for a crash or +100 for coming to rest. A return of 200 or more counts as solving the task.</p>
+  <div class="eq">G<sub>t</sub> = Σ<sub>k≥0</sub> γ<sup>k</sup> r<sub>t+k+1</sub>, &nbsp;&nbsp; γ = 0.99</div>
+</section>
+
+<section>
+  <h2>Methods</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="t"><span class="dot" style="background:var(--q)"></span>Tabular Q-learning</div>
+      <p class="s">Off-policy TD control on a grid: each of the 6 continuous variables is cut into 6 bins (186,624 states).</p>
+      <div class="eq" style="font-size:0.92rem">Q(s,a) ← Q(s,a) + α[r + γ max<sub>a'</sub> Q(s',a') − Q(s,a)]</div>
+    </div>
+    <div class="card">
+      <div class="t"><span class="dot" style="background:var(--s)"></span>Tabular SARSA</div>
+      <p class="s">Same grid, but on-policy: the target uses the action the ε-greedy agent actually takes next.</p>
+      <div class="eq" style="font-size:0.92rem">Q(s,a) ← Q(s,a) + α[r + γ Q(s',a') − Q(s,a)]</div>
+    </div>
+    <div class="card">
+      <div class="t"><span class="dot" style="background:var(--d)"></span>Deep Q-Network</div>
+      <p class="s">A 256-256 MLP on the raw state, trained with experience replay and a target network.</p>
+      <div class="eq" style="font-size:0.92rem">L(w) = E[Huber(r + γ max<sub>a'</sub> Q(s',a'; w<sup>−</sup>) − Q(s,a; w))]</div>
+    </div>
+  </div>
+  <p style="margin-top:14px">Baselines: a uniformly random agent and the hand-written heuristic controller that ships with Gymnasium. Every learner is trained with 5 seeds and tested greedily on 100 unseen episodes per seed.</p>
+</section>
+
+<section>
+  <h2>Results</h2>
+  <table>
+    <thead><tr><th>Method</th><th>Avg. test return</th><th>Success rate</th><th>Training steps</th></tr></thead>
+    <tbody>
+      <tr><td>Random agent</td><td>-180.8 ± 16.7</td><td>0.0 ± 0.0%</td><td>–</td></tr>
+      <tr><td>Tabular Q-learning</td><td>-4.6 ± 17.6</td><td>8.4 ± 2.2%</td><td>6.2M</td></tr>
+      <tr><td>Tabular SARSA</td><td>-17.0 ± 30.5</td><td>6.0 ± 3.6%</td><td>6.6M</td></tr>
+      <tr><td>DQN (last network)</td><td>55.7 ± 326.1</td><td>64.6 ± 36.8%</td><td>150k</td></tr>
+      <tr class="best"><td>DQN (best checkpoint)</td><td>248.5 ± 20.2</td><td>87.0 ± 9.4%</td><td>150k</td></tr>
+      <tr><td>Heuristic controller (not learned)</td><td>241.0 ± 13.4</td><td>90.2 ± 3.7%</td><td>–</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">Mean ± std over 5 seeds; 100 greedy test episodes per seed. Success = return ≥ 200.</p>
+  <h3>Learning curves</h3>
+  <img class="fig" src="figures/curves.png" alt="Learning curves of Q-learning, SARSA and DQN">
+  <p class="caption">Left: against environment steps (log scale). DQN needs far less experience. Right: against episodes. Shaded: ±1 std over 5 seeds.</p>
+  <h3>Distribution of test returns</h3>
+  <img class="fig" src="figures/final_dist.png" alt="Box plot of test returns">
+  <p class="caption">All 500 test episodes per method (5 seeds × 100).</p>
+</section>
+
+<section>
+  <h2>What mattered: ablations</h2>
+  <img class="fig" src="figures/ablations.png" alt="Ablation learning curves">
+  <p class="caption">One factor at a time, 3 seeds each. Left: grid resolution. Middle: ε-decay speed. Right: DQN with and without a target network.</p>
+  <p>The ε-decay speed clearly matters for tabular Q-learning: decaying too slowly leaves the agent still exploring at the end (−71.3), decaying too fast stops exploration early (−26.7), and the medium schedule is best (−4.1). The grid resolution has an irregular effect (4 bins: 32.4, 6 bins: −4.1, 8 bins: 37.9) and no grid comes close to 200. Removing DQN's target network made no measurable difference in our runs (199.5 vs. 205.1, both with a std above 60).</p>
+</section>
+
+<section id="videos">
+  <h2>Videos</h2>
+  <h3>Typical episodes</h3>
+  <div class="grid">
+    <div class="card"><video src="videos/heuristic.mp4" controls muted loop playsinline></video>
+      <div class="t">Heuristic controller</div><div class="s">hand-written baseline · return +273.6</div></div>
+    <div class="card"><video src="videos/sarsa.mp4" controls muted loop playsinline></video>
+      <div class="t">Tabular SARSA</div><div class="s">return +113.6</div></div>
+    <div class="card"><video src="videos/dqn.mp4" controls muted loop playsinline></video>
+      <div class="t">DQN</div><div class="s">return +272.2</div></div>
+  </div>
+  <h3>Failure cases</h3>
+  <div class="grid">
+    <div class="card"><video src="videos/qlearning_failure.mp4" controls muted loop playsinline></video>
+      <div class="t">Q-learning, worst of 20</div><div class="s">return −217.7 · flips over and crashes</div></div>
+    <div class="card"><video src="videos/dqn_collapse.mp4" controls muted loop playsinline></video>
+      <div class="t">DQN seed 3 after collapse</div><div class="s">return −499.5 · fires the right engine in every state and spins</div></div>
+    <div class="card"><video src="videos/dqn_failure.mp4" controls muted loop playsinline></video>
+      <div class="t">DQN, worst of 20</div><div class="s">return +47.1 · reaches the pad with too much sideways speed</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Reproduce</h2>
+<pre>git clone https://github.com/your-username/lunarlander-rl.git && cd lunarlander-rl
+pip install -r requirements.txt
+python src/dqn.py --seed 0 --steps 150000
+python src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.9997</pre>
+  <h3>BibTeX</h3>
+<pre>@misc{group9lunarlander2026,
+  title  = {Landing on the Moon with Reinforcement Learning: Tabular TD Control vs. Deep Q-Networks},
+  author = {Fedakar, Ahmet Selim and Tanr{\i}verdi, Hatice Nur and Sotoudeh, Pedram},
+  note   = {CMP4501 course project, Bah{\c{c}}e{\c{s}}ehir University},
+  year   = {2026}
+}</pre>
+</section>
+
+<footer>Page layout inspired by the <a href="https://nerfies.github.io">Nerfies</a> project page. Environment: Gymnasium LunarLander-v3.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,1 @@
+python3 src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.9997 --save_q --out results/main/qlearning_s0.json

@@ -1,0 +1,426 @@
+%% =====================================================================
+%% CMP4501 Introduction to Artificial Intelligence and Expert Systems
+%% Fall 2026 -- Course Project Report, Group 9
+%% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+%% ---------------------------------------------------------------------
+%% Guide boxes: set to \showguidefalse before submission
+%% ---------------------------------------------------------------------
+\newif\ifshowguide
+\showguidefalse
+\newcommand{\guide}[1]{%
+  \ifshowguide
+  \begin{tcolorbox}[colback=blue!4,colframe=blue!45!black,
+    title={Guide -- hide before submission},fonttitle=\bfseries\small,
+    fontupper=\small,breakable]
+  #1
+  \end{tcolorbox}
+  \fi}
+
+%% ---------------------------------------------------------------------
+%% Project information
+%% ---------------------------------------------------------------------
+\newcommand{\projecttitle}{Landing on the Moon with Reinforcement Learning:\\ Tabular TD Control vs.\ Deep Q-Networks on LunarLander}
+\newcommand{\groupno}{9}
+\newcommand{\environment}{Gymnasium \texttt{LunarLander-v3} (discrete actions)}
+\newcommand{\repourl}{https://github.com/your-username/lunarlander-rl}
+\newcommand{\websiteurl}{https://your-username.github.io/lunarlander-rl}
+
+\begin{document}
+
+\begin{center}
+  {\small CMP4501 Introduction to Artificial Intelligence and Expert Systems \textbullet{} Fall 2026}\\[1.2em]
+  {\LARGE\bfseries \projecttitle}\\[1.2em]
+  \begin{tabular}{ll}
+    \textbf{Group} & \groupno \\
+    \textbf{Environment} & \environment \\
+  \end{tabular}\\[0.8em]
+  \begin{tabular}{lc}
+    \toprule
+    \textbf{Name Surname} & \textbf{Student No} \\
+    \midrule
+    Ahmet Selim Fedakar & 2201081 \\
+    Hatice Nur Tanrıverdi & 2201513 \\
+    Pedram Sotoudeh & 2353431 \\
+    \bottomrule
+  \end{tabular}\\[0.8em]
+  \textbf{Code:} \url{\repourl}\\
+  \textbf{Project website:} \url{\websiteurl}
+\end{center}
+
+%% ---------------------------------------------------------------------
+\begin{abstract}
+In LunarLander the agent has to fly a small spacecraft onto a landing pad using three engines. It's a hard problem for simple methods: the state is continuous and 8-dimensional, the terrain and the initial push are random, and a single mistake at touchdown turns a good episode into a crash worth $-100$. We compare three value-based methods: tabular Q-learning and tabular SARSA on a discretized state, and a Deep Q-Network (DQN) on the raw state, against a random agent and the hand-written heuristic controller that ships with Gymnasium. Over 5 random seeds and 100 greedy test episodes per seed, DQN reaches an average return of 248.5 and lands successfully in 87\% of episodes after 150k environment steps, when we test the best checkpoint found during training. If we simply take the last network, one of the five seeds collapses and the average drops to 55.7. Tabular Q-learning reaches -4.6 (8\% success) and SARSA -17.0 (6\% success), with about 41 times more environment steps. The random agent scores -180.8. In our ablations the exploration schedule clearly matters for the tabular agent, the grid resolution has an irregular effect, and removing DQN's target network makes no measurable difference. The tabular agents mostly fail by crashing at touchdown or by never finishing the episode.
+\end{abstract}
+
+%% ---------------------------------------------------------------------
+\section{Introduction}
+
+The task is simple to explain. A lander starts at the top of the screen with a random push. The agent fires a main engine and two side engines, and it has to bring the lander down slowly and upright between two flags. It gets points for moving towards the pad and for touching down with its legs, and it loses points for using fuel and for crashing.
+
+Several things make this hard. The state is continuous (position, velocity, angle, angular velocity), so we can't simply make a table of all states. The reward is mostly dense, but the big terms ($+100$ for coming to rest, $-100$ for a crash) only arrive at the very end, after up to 1000 steps. The start is random and the ground is random, so a fixed sequence of actions doesn't work. Finally, the dynamics are unstable: a small tilt quickly becomes a spin if nobody corrects it.
+
+We compared three methods. Two of them are tabular TD methods (Q-learning and SARSA) running on a hand-made grid over the state space. The third is DQN, which replaces the table with a neural network. Since the tabular methods only differ in their update target, comparing them shows the effect of on-policy vs.\ off-policy learning. Comparing them with DQN shows what function approximation buys us on a continuous problem.
+
+Our main findings are:
+\begin{itemize}
+  \item DQN solves the task (average return above the usual ``solved'' threshold of 200) in all 5 seeds within 150k steps, but only if we keep the best checkpoint. The last network is unreliable: one seed collapsed late in training.
+  \item The tabular methods improve a lot over random play but stay far below 200, even with about 41 times more data. Q-learning learns faster, but the final difference is smaller than the variation across seeds.
+  \item For the tabular agent the $\varepsilon$ decay speed matters, and the grid resolution has a surprisingly irregular effect. Removing DQN's target network didn't change the results measurably.
+\end{itemize}
+Rollout videos of every agent are on the project website.
+
+%% ---------------------------------------------------------------------
+\section{Environment and Problem Formulation}
+
+\subsection{Environment Description}
+We use \texttt{LunarLander-v3} from Gymnasium~1.4.0~\cite{towers2024gymnasium}, which is built on the Box2D physics engine. Figure~\ref{fig:env} shows one frame. The landing pad is always at the centre, marked by two flags, and the moon surface around it is generated at random in every episode. The lander gets a random initial force, so it starts drifting and possibly rotating. The agent sees an 8-number vector (described below), not the image. An episode ends when the lander crashes, flies off the screen, or comes to rest; otherwise it's cut off after 1000 steps.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.4\linewidth]{figures/env.png}
+  \caption{\texttt{LunarLander-v3}. The purple lander is falling towards the pad between the two yellow flags. The white surface is random in each episode. The agent observes the lander's state vector, not these pixels.}
+  \label{fig:env}
+\end{figure}
+
+\subsection{MDP Formulation}
+We model the task as a Markov Decision Process $(\mathcal{S}, \mathcal{A}, P, R, \gamma)$. Table~\ref{tab:mdp} summarises it.
+
+\textbf{States.} $s = (x, y, \dot x, \dot y, \theta, \dot\theta, c_L, c_R) \in \mathbb{R}^6 \times \{0,1\}^2$, where $(x,y)$ is the position relative to the pad (normalised so the screen edges are at $x=\pm1$), $(\dot x,\dot y)$ the linear velocity, $\theta$ the angle, $\dot\theta$ the angular velocity, and $c_L, c_R$ say whether the left and right legs touch the ground. The state space is continuous.
+
+\textbf{Actions.} $\mathcal{A} = \{0,1,2,3\}$: do nothing, fire the left orientation engine, fire the main engine, fire the right orientation engine. Engines are either fully on or off.
+
+\textbf{Transitions.} $P(s'\mid s,a)$ is given by the Box2D simulation at 50 frames per second. It is stochastic: the terrain and the initial force are random at reset, and every engine firing adds a small random dispersion to the thrust direction. We don't know $P$, so all our methods are model-free.
+
+\textbf{Reward.} Let
+$\Phi_{\text{env}}(s) = -100\sqrt{x^2+y^2} - 100\sqrt{\dot x^2+\dot y^2} - 100|\theta| + 10c_L + 10c_R$. The environment's reward is
+\begin{equation}
+  R(s,a,s') =
+  \begin{cases}
+    -100 & \text{if } s' \text{ is a crash or } |x'| \ge 1,\\
+    +100 & \text{if the lander comes to rest in } s',\\
+    \Phi_{\text{env}}(s') - \Phi_{\text{env}}(s) - c(a) & \text{otherwise},
+  \end{cases}
+  \label{eq:reward}
+\end{equation}
+where $c(a)$ is the fuel cost: $0.3$ for the main engine ($a=2$), $0.03$ for a side engine ($a\in\{1,3\}$) and 0 for doing nothing. So the agent is rewarded for getting closer to the pad, slowing down, staying level and touching down with its legs, and it pays a fuel cost for each engine firing. An episode with return $\ge 200$ counts as solving the task.
+
+\textbf{Discount and objective.} We use $\gamma = 0.99$ for all methods. The agent maximises the expected discounted return
+\begin{equation}
+  G_t = \sum_{k=0}^{\infty} \gamma^{k} r_{t+k+1}, \qquad 0 \le \gamma < 1.
+  \label{eq:return}
+\end{equation}
+For evaluation we report the \emph{undiscounted} episode return $\sum_t r_{t+1}$, because that's the standard score for this environment.
+
+\textbf{Termination and truncation.} The episode terminates on a crash, when the lander leaves the screen ($|x|\ge1$), or when the lander comes to rest (Box2D puts the body to sleep). It is truncated after 1000 steps. When we update on a terminal transition we don't bootstrap; on truncation we do, since the state itself isn't terminal.
+
+\textbf{Observability and opponents.} The state vector contains everything the dynamics depend on, apart from the terrain shape, which only matters near the ground away from the flat pad. We treat the problem as fully observable. There is no opponent.
+
+\begin{table}[t]
+  \centering
+  \caption{MDP components of \texttt{LunarLander-v3}.}
+  \label{tab:mdp}
+  \begin{tabular}{lp{0.68\linewidth}}
+    \toprule
+    \textbf{Component} & \textbf{Description} \\
+    \midrule
+    States $\mathcal{S}$ & 8-dim.\ vector: position, velocity, angle, angular velocity (continuous), two leg-contact flags (binary) \\
+    Actions $\mathcal{A}$ & 4 discrete actions: no-op, left engine, main engine, right engine \\
+    Transitions $P$ & Box2D physics; random terrain, random initial force, random engine dispersion \\
+    Reward $R$ & Eq.~\eqref{eq:reward}: progress shaping, $-0.3$/$-0.03$ fuel per frame, $+10$ per leg contact, $-100$ crash, $+100$ rest \\
+    Discount $\gamma$ & 0.99 \\
+    Termination & crash, leaving the screen, or coming to rest; truncation after 1000 steps \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{State Representation}
+\textbf{DQN} uses the raw 8-dimensional observation as input.
+
+\textbf{Tabular methods} need a finite state set, so we discretise. Each continuous variable $s_i$ is clipped to a range $[\ell_i, u_i]$ and cut into $B$ equal-width bins; the two leg flags stay binary. Formally, $\phi: \mathbb{R}^8 \rightarrow \{0,\dots,K-1\}$ with
+\begin{equation}
+  b_i(s) = \min\!\Big(B-1,\ \max\!\big(0,\ \big\lfloor B\,\tfrac{s_i-\ell_i}{u_i-\ell_i} \big\rfloor\big)\Big), \quad i=1,\dots,6, \qquad
+  \phi(s) = \text{index}\big(b_1,\dots,b_6, c_L, c_R\big),
+  \label{eq:phi}
+\end{equation}
+so $K = 4B^6$. We set the ranges by hand so that they cover the values the lander normally reaches: $x\in[-1,1]$, $y\in[-0.2,1.5]$, $\dot x\in[-1.5,1.5]$, $\dot y\in[-2,0.5]$, $\theta\in[-1,1]$, $\dot\theta\in[-2,2]$. The main experiments use $B=6$, i.e.\ $K = 186{,}624$ states. Section~\ref{sec:analysis} compares $B\in\{4,6,8\}$. After the experiments we checked these ranges against the 1st--99th percentiles of the states in 100 random and heuristic episodes. Five of them fit well, but the angular-velocity range turned out to be much too wide; we come back to this in the discussion.
+
+%% ---------------------------------------------------------------------
+\section{Methodology}
+All three learners estimate the action-value function $Q^\pi(s,a) = \mathbb{E}_\pi[G_t \mid s_t = s, a_t = a]$ and act (almost) greedily with respect to it. They differ in \emph{what target} they move towards and \emph{how} $Q$ is represented.
+
+\subsection{Method A: Tabular Q-learning}
+Q-learning~\cite{watkins1992qlearning} learns the optimal action-value function $Q^*$ with the off-policy temporal-difference update
+\begin{equation}
+  Q(\tilde s_t,a_t) \leftarrow Q(\tilde s_t,a_t) + \alpha \Big[ r_{t+1} + \gamma \max_{a'} Q(\tilde s_{t+1},a') - Q(\tilde s_t,a_t) \Big],
+  \label{eq:qlearning}
+\end{equation}
+where $\tilde s_t = \phi(s_t)$ is the discretised state from Eq.~\eqref{eq:phi}, $\alpha\in(0,1]$ is the learning rate, $r_{t+1}$ the reward, and the bracket is the TD error. If $s_{t+1}$ is terminal the target is just $r_{t+1}$. The $\max$ means the target assumes the agent will act greedily from now on, no matter which exploratory action it actually takes next. That's why it's called off-policy: it learns about the greedy policy while following an $\varepsilon$-greedy one~\cite{sutton2018reinforcement}. Algorithm~\ref{alg:tabular} shows the loop.
+
+\textbf{Why this method.} It's the standard model-free control method from the course, it has convergence guarantees in the tabular case, and with a grid we can apply it directly to LunarLander. It's also a good reference point to see how far a table can go on a continuous problem.
+
+\begin{algorithm}[h]
+  \caption{Tabular Q-learning / SARSA with $\varepsilon$-greedy exploration on discretised states}
+  \label{alg:tabular}
+  \begin{algorithmic}[1]
+    \State Initialise $Q(\tilde s,a) = 0$ for all $\tilde s \in \{0..K-1\}, a \in \mathcal{A}$
+    \For{episode $k = 0, \dots, N-1$}
+      \State $\varepsilon_k \gets \max(\varepsilon_{\min}, \varepsilon_0 d^k)$ \Comment{Eq.~\eqref{eq:epsilon}}
+      \State Observe $s$; $\tilde s \gets \phi(s)$; choose $a$ $\varepsilon_k$-greedily from $Q(\tilde s,\cdot)$
+      \While{episode not terminated or truncated}
+        \State Take $a$, observe $r$, $s'$; $\tilde s' \gets \phi(s')$
+        \State Choose $a'$ $\varepsilon_k$-greedily from $Q(\tilde s',\cdot)$
+        \State $y \gets r$ if $s'$ terminal, else $r + \gamma \max_b Q(\tilde s',b)$ (Q-learning) or $r + \gamma Q(\tilde s',a')$ (SARSA)
+        \State $Q(\tilde s,a) \gets Q(\tilde s,a) + \alpha\,[\,y - Q(\tilde s,a)\,]$
+        \State $\tilde s \gets \tilde s'$, $a \gets a'$
+      \EndWhile
+    \EndFor
+  \end{algorithmic}
+\end{algorithm}
+
+\subsection{Method A$'$: Tabular SARSA}
+SARSA~\cite{rummery1994online} uses the same table and the same grid. The only change is the target: instead of the best next action it uses the action $a_{t+1}$ the agent actually picks,
+\begin{equation}
+  Q(\tilde s_t,a_t) \leftarrow Q(\tilde s_t,a_t) + \alpha \Big[ r_{t+1} + \gamma\, Q(\tilde s_{t+1},a_{t+1}) - Q(\tilde s_t,a_t) \Big].
+  \label{eq:sarsa}
+\end{equation}
+So SARSA is on-policy: it learns the value of the $\varepsilon$-greedy policy it's following, including the cost of its own random actions. In theory that makes it more careful near dangerous states (here: near the ground), because it ``knows'' it may take a random action there. Running it next to Q-learning, with everything else equal, tells us whether this matters in LunarLander.
+
+\subsection{Method B: Deep Q-Network (DQN)}
+DQN~\cite{mnih2015human} keeps the Q-learning target but replaces the table with a neural network $Q(s,a;\mathbf{w})$ that takes the raw continuous state. Our network is an MLP $8 \rightarrow 256 \rightarrow 256 \rightarrow 4$ with ReLU activations, one output per action. Because similar states share weights, what the agent learns in one state carries over to nearby states, which is exactly what the table can't do.
+
+Training plain Q-learning with a network is unstable, so DQN adds two tricks. (1) An \textbf{experience replay buffer} $\mathcal{D}$ stores the last $|\mathcal{D}|$ transitions $(s,a,r,s',\text{done})$, and every update uses a random mini-batch from it. This breaks the correlation between consecutive samples and reuses each transition many times. (2) A \textbf{target network} with weights $\mathbf{w}^-$ computes the targets and is only copied from $\mathbf{w}$ every $C$ steps, so the target doesn't move with every gradient step. The loss is
+\begin{equation}
+  \mathcal{L}(\mathbf{w}) = \mathbb{E}_{(s,a,r,s',d)\sim\mathcal{D}}\Big[\, \ell_\delta\big( y - Q(s,a;\mathbf{w}) \big) \Big],
+  \qquad y = r + \gamma (1-d) \max_{a'} Q(s',a';\mathbf{w}^-),
+  \label{eq:dqn}
+\end{equation}
+where $d\in\{0,1\}$ marks terminal transitions and $\ell_\delta$ is the Huber loss ($\tfrac12 u^2$ for $|u|\le1$, $|u|-\tfrac12$ otherwise), which keeps large TD errors from producing huge gradients. We minimise $\mathcal{L}$ with Adam~\cite{kingma2015adam}; gradients are clipped at norm 10.
+
+\textbf{How it differs from Method A.} Both are off-policy and use the same $\max$ target. DQN differs in representation (function approximation vs.\ a table over a hand-made grid), in data use (each transition is replayed many times instead of being used once), and in the update (a gradient step on Eq.~\eqref{eq:dqn} instead of a direct table update). We use the Stable-Baselines3 implementation~\cite{raffin2021sb3}; the tabular agents are our own code.
+
+\textbf{Best-checkpoint selection.} DQN's performance can drop suddenly during training (Section~\ref{sec:results}). So besides the last network $\mathbf{w}_T$ we also report a version with model selection: every 10k steps we evaluate the greedy policy on 20 validation episodes, keep the weights with the highest validation return, $\mathbf{w}^\star = \arg\max_{\mathbf{w}_j} \hat{J}_{\text{val}}(\mathbf{w}_j)$, and test $\mathbf{w}^\star$. The validation episodes use different environment seeds from the test episodes.
+
+\subsection{Reward Design}
+We use the environment's original reward, Eq.~\eqref{eq:reward}, for all methods and don't add any extra terms. The main reason is that it is already shaped: the non-terminal part $\Phi_{\text{env}}(s') - \Phi_{\text{env}}(s)$ has the same form as potential-based shaping $F = \gamma\Phi(s') - \Phi(s)$~\cite{ng1999policy} with $\gamma = 1$, and it already gives a learning signal at every step. Adding our own shaping would also make our scores incomparable with the standard ``200 = solved'' threshold. In the discussion we point out where this reward leads to one of our failure cases.
+
+\subsection{Exploration Strategy}
+All agents use $\varepsilon$-greedy action selection: with probability $\varepsilon$ a uniformly random action, otherwise $\arg\max_a Q(s,a)$ (ties broken at random for the table, which starts at zero).
+
+\textbf{Tabular agents.} $\varepsilon$ decays exponentially per episode,
+\begin{equation}
+  \varepsilon_k = \max\!\left(\varepsilon_{\min},\; \varepsilon_0 \, d^{\,k}\right),
+  \label{eq:epsilon}
+\end{equation}
+where $k$ is the episode index and $d \in (0,1)$ the decay rate. With $\varepsilon_0 = 1$, $\varepsilon_{\min}=0.01$ and $d = 0.9997$, $\varepsilon$ reaches its minimum after about 15{,}000 of the 20{,}000 episodes. Section~\ref{sec:analysis} compares faster and slower decay.
+
+\textbf{DQN.} $\varepsilon$ decays linearly in environment steps, from 1.0 to 0.1 over the first 12\% of training (18{,}000 steps), and stays at 0.1 afterwards: $\varepsilon_t = \max\big(0.1,\ 1 - 0.9\,t / 18000\big)$.
+
+During evaluation all agents act fully greedily ($\varepsilon = 0$).
+
+\subsection{Baselines}
+\textbf{Random agent:} picks one of the four actions uniformly at random each step. \textbf{Heuristic controller:} the hand-written PID-style controller that comes with Gymnasium (the function \texttt{heuristic} in its LunarLander source file). It computes a target angle and hover height from the current position and velocity and fires the engines to track them. It's not a learned policy, but it gives a realistic picture of what ``good'' looks like on this environment.
+
+%% ---------------------------------------------------------------------
+\section{Experimental Setup}
+
+\textbf{Hyperparameters.} Table~\ref{tab:hyper} lists all of them. For DQN we started from the tuned LunarLander values in RL Baselines3 Zoo~\cite{rlzoo3} and only changed the training length (150k instead of 100k steps, to give every seed room to converge). For the tabular agents, $\alpha=0.1$ and $\gamma=0.99$ are common textbook values. We chose $B=6$ and the decay rate after one 15{,}000-episode trial run with seed 0 (not included in the results), and then tested these two choices properly in the ablations (Section~\ref{sec:analysis}).
+
+\begin{table}[t]
+  \centering
+  \caption{Hyperparameters of all methods.}
+  \label{tab:hyper}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Hyperparameter} & \textbf{Q-learning / SARSA} & \textbf{DQN} \\
+    \midrule
+    State representation & grid, $B=6$ bins, $K=186{,}624$ & raw 8-dim.\ state \\
+    $Q$ representation & table, initialised to 0 & MLP 8--256--256--4, ReLU \\
+    Learning rate & $\alpha = 0.1$ & $6.3\times10^{-4}$ (Adam) \\
+    Discount factor $\gamma$ & 0.99 & 0.99 \\
+    Exploration & $\varepsilon$: $1\to0.01$, $d=0.9997$ & linear $1\to0.1$ over 18k steps \\
+    Replay buffer / batch size & -- & 50{,}000 / 128 \\
+    Update frequency & every step & 4 grad.\ steps every 4 env.\ steps \\
+    Target network update $C$ & -- & every 250 steps \\
+    Training budget & 20{,}000 episodes ($\approx$6.2M steps) & 150{,}000 steps ($\approx$436 episodes) \\
+    Random seeds & 5 & 5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Seeds.} Every method is trained with 5 independent seeds (0--4). The seed controls the environment resets, the exploration randomness and, for DQN, the network initialisation. The ablations use 3 seeds (0--2) per setting. Training is deterministic given the seed, so the ``last network'' and ``best checkpoint'' versions of DQN come from the same five training trajectories.
+
+\textbf{Evaluation protocol.} After training, each agent is run greedily ($\varepsilon=0$) for 100 test episodes. The test episodes use fixed environment seeds that are never used during training, and they are the same for all methods, so every method sees the same 100 starting conditions. During training we also run a short greedy evaluation (20 episodes for tabular every 250 episodes, 10 or 20 episodes for DQN every 10k steps), on a third set of environment seeds. We use it for the evaluation curves and for DQN's checkpoint selection.
+
+\textbf{Metrics.}
+\begin{itemize}
+  \item \emph{Average return}: mean undiscounted return over the 100 test episodes. We compute it per seed and report mean $\pm$ standard deviation \emph{across the 5 seeds}.
+  \item \emph{Success rate}: share of test episodes with return $\ge 200$, the official ``solved'' threshold. A return that high is only possible with a soft landing on the pad.
+  \item \emph{Episodes to threshold}: the first training episode at which the periodic greedy evaluation reaches an average return $\ge 0$ (the agent no longer crashes on average). Reported over the seeds that reach it.
+  \item \emph{Environment steps} used for training, to compare sample efficiency, and \emph{wall-clock time}.
+\end{itemize}
+
+\textbf{Compute.} Everything ran on CPU (2 cores, two runs in parallel). One tabular run of 20{,}000 episodes took about 8--9 minutes (up to 17 minutes for $B=4$, whose episodes are longer) and one DQN run of 150k steps about 9 minutes. All 35 training runs together took about 6 CPU-hours (about 3.5 hours of wall-clock time).
+
+%% ---------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+Table~\ref{tab:results} gives the final test performance and Figure~\ref{fig:curves} the learning curves.
+
+\begin{table}[t]
+  \centering
+  \caption{Final greedy test performance: 100 test episodes per seed, mean $\pm$ std over 5 seeds. Success = return $\ge 200$. ``Episodes to threshold'' is the first training episode with greedy evaluation return $\ge 0$ (number of seeds that reached it in brackets).}
+  \label{tab:results}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Method} & \textbf{Avg.\ return} & \textbf{Success (\%)} & \textbf{Ep.\ to threshold} & \textbf{Steps} \\
+    \midrule
+    Random agent & $-180.8 \pm 16.7$ & $0.0 \pm 0.0$ & -- & -- \\
+    Tabular Q-learning & $-4.6 \pm 17.6$ & $8.4 \pm 2.2$ & $5{,}650 \pm 1{,}356$ (5/5) & 6.2M \\
+    Tabular SARSA & $-17.0 \pm 30.5$ & $6.0 \pm 3.6$ & $10{,}300 \pm 2{,}021$ (5/5) & 6.6M \\
+    DQN (last network) & $55.7 \pm 326.1$ & $64.6 \pm 36.8$ & $130 \pm 12$ (5/5) & 150k \\
+    DQN (best checkpoint) & $248.5 \pm 20.2$ & $87.0 \pm 9.4$ & $136 \pm 19$ (5/5) & 150k \\
+    \midrule
+    Heuristic (not learned) & $241.0 \pm 13.4$ & $90.2 \pm 3.7$ & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/curves.pdf}
+  \caption{Learning curves against environment steps (log scale), mean over 5 seeds with $\pm1$ std shaded. (a) Training return including exploration, smoothed with a moving average over 100 episodes (20 for DQN, which has far fewer episodes). (b) Return of the greedy policy in the periodic evaluations; thin red lines are the individual DQN seeds. Dashed lines: average test return of the random agent and of the heuristic controller. Dotted line: the ``solved'' threshold of 200.}
+  \label{fig:curves}
+\end{figure}
+
+\textbf{All learners beat the random agent, but only DQN lands reliably.} The random agent scores -180.8. Tabular Q-learning and SARSA improve this by about 170 points, to -4.6 and -17.0, but they land successfully in only 8\% and 6\% of test episodes. DQN with the best checkpoint reaches 248.5 with 87\% successful landings, which is slightly above the hand-written heuristic controller (241.0). The gap between DQN and the tabular agents (about 250 points) is far larger than the variation across seeds (std of 20--30 points), so this difference is clearly not noise.
+
+\textbf{DQN is much more sample-efficient.} Figure~\ref{fig:curves} plots everything against environment steps. DQN's greedy evaluation first reaches a return of 0 after about 130 episodes (roughly 30k steps). Q-learning needs about 5,650 episodes (roughly 1M steps) and SARSA about 10,300 episodes (roughly 2.8M steps). In total the tabular agents were trained on about 41 times more environment steps than DQN (6.2M vs.\ 150k) and still ended about 250 points lower.
+
+\textbf{Q-learning vs.\ SARSA.} Q-learning improves faster during training (blue above green in Figure~\ref{fig:curves} for most of the run), and its final average is 12 points higher. But this final gap is smaller than the seed-to-seed standard deviation of either method (17.6 and 30.5), so with 5 seeds we can't claim that one of them is better at the end.
+
+\textbf{DQN is unstable when we just take the last network.} The row ``DQN (last network)'' shows what happens if we stop at 150k steps and test whatever network we have: the per-seed test returns are 264.7, 233.2, 117.6, $-588.1$ and 251.0. Three seeds solve the task, one is halfway, and seed 3 collapsed completely. The thin red lines in Figure~\ref{fig:curves}(b) show this: the greedy evaluation of seed 3 reached about $+230$ at 60k steps and then fell below $-400$. That's why the mean is only 55.7 with a huge standard deviation of 326. To deal with this we added a simple model-selection step: every 10k steps we evaluate the greedy policy on 20 validation episodes (these use different environment seeds from the test episodes), keep a copy of the best network so far, and test that copy at the end. The selected checkpoints were at 150k, 150k, 90k, 60k and 140k steps, and their test returns are 261.5, 243.5, 217.5, 242.4 and 277.5. All five seeds now solve the task. Figure~\ref{fig:dist} shows the same thing for single episodes: the long tail of very bad episodes disappears.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figures/final_dist.pdf}
+  \caption{Distribution of the test returns of single episodes (5 seeds $\times$ 100 episodes per method). Orange line: median. Dotted line: return of 200. The low outliers of ``DQN (last)'' all come from the collapsed seed 3.}
+  \label{fig:dist}
+\end{figure}
+
+Videos of typical test episodes of every agent are on the project website (section ``Videos'').
+
+%% ---------------------------------------------------------------------
+\section{Analysis of Design Choices}
+\label{sec:analysis}
+We changed one factor at a time and kept everything else as in Table~\ref{tab:hyper}. Each setting uses seeds 0--2; Table~\ref{tab:abl} gives the final test results and Figure~\ref{fig:abl} the learning curves.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/ablations.pdf}
+  \caption{Ablations, training return including exploration (100-episode moving average), mean over 3 seeds with $\pm1$ std shaded. Left: grid resolution of the tabular Q-learning agent. Middle: $\varepsilon$ decay rate of tabular Q-learning. Right: DQN with and without a target network (note the much shorter x-axis).}
+  \label{fig:abl}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{Ablation results: greedy test return and success rate over 100 test episodes, mean $\pm$ std over 3 seeds.}
+  \label{tab:abl}
+  \small
+  \begin{tabular}{llcc}
+    \toprule
+    \textbf{Factor} & \textbf{Setting} & \textbf{Avg.\ return} & \textbf{Success (\%)} \\
+    \midrule
+    Grid resolution & $B=4$ ($K=16{,}384$) & $32.4 \pm 3.8$ & $20.3 \pm 3.3$ \\
+    (Q-learning) & $B=6$ ($K=186{,}624$), main & $-4.1 \pm 22.5$ & $9.0 \pm 2.4$ \\
+     & $B=8$ ($K=1{,}048{,}576$) & $37.9 \pm 23.0$ & $18.0 \pm 3.6$ \\
+    \midrule
+    $\varepsilon$ decay & fast, $d=0.999$ & $-26.7 \pm 8.7$ & $3.0 \pm 2.4$ \\
+    (Q-learning) & medium, $d=0.9997$, main & $-4.1 \pm 22.5$ & $9.0 \pm 2.4$ \\
+     & slow, $d=0.99985$ & $-71.3 \pm 11.4$ & $1.0 \pm 0.8$ \\
+    \midrule
+    Target network & $C=250$, main & $205.1 \pm 63.2$ & $77.0 \pm 21.5$ \\
+    (DQN, last network) & $C=1$ (no target network) & $199.5 \pm 68.4$ & $65.0 \pm 29.1$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Grid resolution.} We expected a clear trade-off: a coarse grid is quick to fill but mixes very different states into one cell, and a fine grid is precise but has too many cells to visit. The result is not that clean. $B=4$ and $B=8$ both end around $+30$ to $+40$ (32.4 and 37.9), and our main setting $B=6$ is the worst (-4.1). Early in training $B=6$ is actually ahead (Figure~\ref{fig:abl}, left) and the other two overtake it after about 12{,}000 episodes. Two things are clear from the numbers. First, none of the grids comes close to 200, so the resolution alone isn't what limits the tabular agents. Second, the agents only ever visit a small part of the table: on average 3{,}530 of 16{,}384 cells for $B=4$, 14{,}860 of 186{,}624 for $B=6$ and 40{,}780 of 1{,}048{,}576 for $B=8$. We think the position of the bin edges matters as much as their number (for example where the edges for height and vertical speed fall close to touchdown), but we didn't test this separately, so it stays a guess. With only 3 seeds and stds of up to 23 points, part of the gap may also be noise.
+
+\textbf{Exploration decay.} The decay rate has a clear effect on the final greedy policy. With the slow schedule ($d=0.99985$), $\varepsilon$ is still about 0.05 at the end of training and the final test return is the worst (-71.3): the agent spent too long acting randomly and its greedy policy isn't ready after 20{,}000 episodes. The fast schedule ($d=0.999$, $\varepsilon$ at its minimum after about 4{,}600 episodes) learns fastest at the start (Figure~\ref{fig:abl}, middle) but ends lower than the medium one (-26.7 vs.\ -4.1), which fits the idea that it stops exploring before it has seen enough of the state space. The medium schedule is the best of the three, although its lead over the fast one is about the size of its own std.
+
+\textbf{DQN target network.} We expected DQN to become unstable without a target network. In our runs it didn't make a measurable difference: with $C=1$ (the target network is copied at every step, so effectively there is none) the final test return is 199.5 against 205.1 for $C=250$, and both have a std of more than 60. Both versions show the same kind of sudden drops in the evaluation return during training (one $C=1$ seed fell to $-682$ at 120k steps and recovered). So in this setting the target network isn't what causes or prevents the collapses we saw. Our guess is that the replay buffer, the Huber loss and gradient clipping already stabilise this small problem, but with 3 seeds this is not a strong conclusion.
+
+%% ---------------------------------------------------------------------
+\section{Discussion}
+
+\textbf{Why DQN is better.} We think the main reason is generalisation. In the table every cell is learned on its own, so a lesson learned at one height and speed says nothing about a state that's slightly different, and inside one cell very different situations get the same value. That hurts most exactly where precision matters: in the last metres before touchdown, a small difference in vertical speed decides between a landing ($+100$) and a crash ($-100$), and both can fall in the same cell. The network sees the real numbers and shares what it learns across similar states. The second reason is data reuse. The tabular agents use every transition once. DQN stores transitions in the replay buffer and trains on each of them many times (4 gradient steps of 128 samples for every 4 environment steps). This is how it gets further with 41 times fewer environment steps.
+
+\textbf{On-policy vs.\ off-policy.} In the textbook cliff-walking example, SARSA learns a safer path than Q-learning because it accounts for its own exploration. We didn't see a clear benefit of that here. SARSA learned more slowly and the final results are within noise of each other. One likely reason is that we evaluate greedily: SARSA's caution only pays off while the agent is still exploring, and by the end $\varepsilon$ is 0.01, so the two targets are almost the same.
+
+\textbf{Failure cases.} We classified the 100 test episodes of the seed-0 agents. For Q-learning: 12 successes, 8 landings with a return below 200, 19 timeouts and 61 episodes that end with the $-100$ penalty. SARSA looks the same (8 / 5 / 20 / 67). DQN (last network of seed 0) has 96 successes, 1 timeout and 3 crashes. Looking at the videos on the website, we see three typical failures:
+\begin{itemize}
+  \item \emph{Almost landing, then crashing.} The tabular agents usually fly towards the pad correctly, which is why their average return is around 0 and not around $-180$. But they touch down too hard, tilted, or just next to the pad on sloped ground, and the body hits the surface. In the Q-learning video the lander has both legs down at the edge of the pad and then tips over.
+  \item \emph{Never finishing.} In about 20\% of tabular test episodes the lander hovers, or stands on the ground while still firing its engines, until the 1000-step limit. The episode only ends with $+100$ when the lander is fully at rest, and the agent hasn't learned to switch everything off. The SARSA video shows this: it stands on both legs next to the pad for hundreds of steps. The shaped reward makes this attractive, since standing still costs nothing while a wrong move near the ground risks $-100$.
+  \item \emph{DQN collapse.} The worst failure is the late collapse of DQN seed 3 described above. We retrained this seed to save the network (training is deterministic) and looked at it: in all 20 test episodes we checked, it picks the same action, the right engine, in every single step, so the lander spins and crashes after about 60 steps. The website shows a video of this. DQN's remaining failures with a good network are rare hard landings with too much sideways speed.
+\end{itemize}
+
+\textbf{Limitations.} (1) We used 5 seeds for the main results and 3 for the ablations. That's enough to see the big differences (DQN vs.\ tabular), but not the small ones (Q-learning vs.\ SARSA, $C=250$ vs.\ $C=1$, the three grids). (2) When checking the state values after the experiments, we noticed that our clipping range for the angular velocity, $[-2,2]$, is much wider than needed: 98\% of the values in random and heuristic episodes lie within $\pm0.58$. So the grid wastes most of its angular-velocity bins, and a tighter range would probably help the tabular agents. (3) All bins have equal width; finer bins near the ground would make more sense. (4) The DQN hyperparameters come from RL Baselines3 Zoo and we didn't tune them ourselves. (5) Best-checkpoint selection uses only 20 validation episodes per checkpoint, so the choice is itself noisy. (6) Wind and the continuous-action version of the environment were not used.
+
+\textbf{What we would try next.} A tighter, non-uniform grid or tile coding for the tabular agents; Double DQN and a decaying learning rate to reduce the instability of DQN; more seeds for the close comparisons; and a policy-gradient method such as PPO as a third family of methods.
+
+%% ---------------------------------------------------------------------
+\section{Conclusion}
+We formulated \texttt{LunarLander-v3} as an MDP and compared tabular Q-learning, tabular SARSA and DQN against a random agent and a hand-written controller. Over 5 seeds and 100 greedy test episodes per seed, DQN with best-checkpoint selection reached an average return of 248.5 $\pm$ 20.2 with 87\% successful landings after 150k steps, slightly better than the heuristic controller (241.0). Tabular Q-learning and SARSA reached -4.6 and -17.0 after about 41 times more environment steps: clearly better than random (-180.8), but far from solving the task, and not clearly different from each other. The most useful lesson for us was about stability. Taking the last DQN network gave only 55.7 on average because one of five seeds collapsed late in training, and a simple checkpoint-selection step fixed this. Our ablations showed that the exploration schedule matters for the tabular agent, that the grid resolution has a surprisingly irregular effect, and that removing the target network made no measurable difference in this setting.
+
+%% ---------------------------------------------------------------------
+\bibliographystyle{plain}
+\bibliography{references}
+
+%% ---------------------------------------------------------------------
+\appendix
+\section{Team Contributions}
+\guide{State briefly what each member contributed. Every member must be able to explain all parts of the project during the presentation.}
+\begin{tabular}{lp{0.6\linewidth}}
+  \toprule
+  \textbf{Member} & \textbf{Contribution} \\
+  \midrule
+  Ahmet Selim Fedakar & [fill in] \\
+  Hatice Nur Tanrıverdi & [fill in] \\
+  Pedram Sotoudeh & [fill in] \\
+  \bottomrule
+\end{tabular}
+
+\section{AI Use Declaration}
+\begin{tabular}{p{0.34\linewidth}p{0.56\linewidth}}
+  \toprule
+  \textbf{AI tool(s) used} & Claude (Anthropic) \\
+  \midrule
+  \textbf{Purpose of use} & [fill in honestly, e.g.: help with writing and debugging the training and plotting code, drafting and editing parts of the report text, and building the project website] \\
+  \midrule
+  \textbf{Review and responsibility} & We declare that we have reviewed the content generated by artificial intelligence, made the necessary revisions, and are responsible for the accuracy and academic integrity of the submitted work. \\
+  \midrule
+  \textbf{Students' full names} & Ahmet Selim Fedakar, Hatice Nur Tanrıverdi, Pedram Sotoudeh \\
+  \midrule
+  \textbf{Date and signatures} & \\
+  \bottomrule
+\end{tabular}
+
+\end{document}
