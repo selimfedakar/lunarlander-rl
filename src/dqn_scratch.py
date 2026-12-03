@@ -120,22 +120,47 @@ def train(a):
     ep_ret, ep_idx = 0.0, 0
     t0 = time.time()
 
+    checkpoint_steps = sorted(int(s) for s in a.checkpoint_steps.split(",")) if a.checkpoint_steps else []
+
     for step in range(1, a.total_steps + 1):
-        eps = epsilon(step - 1, 1.0, a.eps_min, a.eps_decay_steps)
-        # epsilon-greedy action selection
-        if rng.random() < eps:
-            action = int(rng.integers(n_act))
-        else:
+        if a.exploration == "boltzmann":
+            # Boltzmann (softmax) exploration: a ~ softmax(Q / tau), tau decays like eps
+            tau = max(epsilon(step - 1, a.tau_start, a.tau_min, a.eps_decay_steps), 1e-3)
+            eps = tau  # logged under the same key
             with torch.no_grad():
                 q = online(torch.as_tensor(obs, dtype=torch.float32).unsqueeze(0))
-                action = int(q.argmax(1).item())
+                probs = F.softmax(q.squeeze(0) / tau, dim=0).numpy().astype(np.float64)
+                probs /= probs.sum()
+            action = int(rng.choice(n_act, p=probs))
+        else:
+            eps = epsilon(step - 1, a.eps_start, a.eps_min, a.eps_decay_steps)
+            # epsilon-greedy action selection
+            if rng.random() < eps:
+                action = int(rng.integers(n_act))
+            else:
+                with torch.no_grad():
+                    q = online(torch.as_tensor(obs, dtype=torch.float32).unsqueeze(0))
+                    action = int(q.argmax(1).item())
 
         next_obs, reward, term, trunc, _ = env.step(action)
         done = term or trunc
+        # --no-fuel-cost: cancel the engine penalties in the TRAINING signal only
+        # (main engine -0.3/frame on action 2, side engines -0.03/frame on actions 1,3);
+        # episode returns and evaluation stay in the native reward scale for comparability
+        r_train = reward
+        if a.no_fuel_cost:
+            r_train = reward + (0.3 if action == 2 else 0.03 if action in (1, 3) else 0.0)
         # store with the *termination* flag only (time-limit truncation still bootstraps)
-        buffer.add(obs, action, reward, next_obs, term)
+        buffer.add(obs, action, r_train, next_obs, term)
         obs = next_obs
         ep_ret += reward
+
+        if checkpoint_steps and step == checkpoint_steps[0]:
+            checkpoint_steps.pop(0)
+            os.makedirs(a.out_dir, exist_ok=True)
+            ck = os.path.join(a.out_dir, f"dqn_{a.tag}_s{a.seed}_step{step}.pt")
+            torch.save(online.state_dict(), ck)
+            print(f"[dqn_scratch s{a.seed}] checkpoint saved: {ck}", flush=True)
 
         if done:
             train_returns.append(float(ep_ret))
@@ -218,7 +243,17 @@ if __name__ == "__main__":
                    help="use the online net as its own target (C=1, every step)")
     p.add_argument("--eps-decay-steps", dest="eps_decay_steps", type=int, default=18_000,
                    help="linear eps 1->eps_min over this many env steps (SB3 frac 0.12 of 150k)")
+    p.add_argument("--eps-start", dest="eps_start", type=float, default=1.0,
+                   help="eps at step 0 (set equal to --eps-min for a constant eps)")
     p.add_argument("--eps-min", dest="eps_min", type=float, default=0.1)
+    p.add_argument("--exploration", choices=["epsgreedy", "boltzmann"], default="epsgreedy",
+                   help="boltzmann samples a ~ softmax(Q/tau); tau decays like eps")
+    p.add_argument("--tau-start", dest="tau_start", type=float, default=1.0)
+    p.add_argument("--tau-min", dest="tau_min", type=float, default=0.05)
+    p.add_argument("--no-fuel-cost", dest="no_fuel_cost", action="store_true",
+                   help="cancel engine fuel penalties in the training reward (reward-design ablation)")
+    p.add_argument("--checkpoint-steps", dest="checkpoint_steps", default="",
+                   help="comma-separated env steps at which to save the online net (stage videos)")
     p.add_argument("--eval-every", dest="eval_every", type=int, default=10_000)
     p.add_argument("--eval-episodes", dest="eval_episodes", type=int, default=10)
     p.add_argument("--keep-best", dest="keep_best", action="store_true")

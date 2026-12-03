@@ -11,7 +11,7 @@ show what each part is actually for.
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-blue.svg">
   <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.x-ee4c2c.svg?logo=pytorch&logoColor=white">
   <img alt="Gymnasium" src="https://img.shields.io/badge/Gymnasium-LunarLander--v3-0a7e07.svg">
-  <img alt="runs 14 scratch + 36 baseline" src="https://img.shields.io/badge/runs-14%20scratch%20%2B%2036%20baseline-brightgreen.svg">
+  <img alt="runs 26 scratch + 36 baseline" src="https://img.shields.io/badge/runs-26%20scratch%20%2B%2036%20baseline-brightgreen.svg">
   <img alt="course CMP4501" src="https://img.shields.io/badge/BAU-CMP4501%20Fall%202026-black.svg">
 </p>
 
@@ -19,11 +19,9 @@ show what each part is actually for.
 
 | Member | ID | Main contribution |
 |--------|-----|-------------------|
-| Ahmet Selim Fedakar   | 2201081 | From-scratch DQN, target/buffer ablations, signal-themed synthesis |
+| Ahmet Selim Fedakar   | 2201081 | From-scratch DQN; target/buffer, exploration and reward ablations; synthesis |
 | Hatice Nur Tanrıverdi | 2201513 | Tabular Q-learning / SARSA, state discretization, MDP grounding |
 | Pedram Sotoudeh       | 2353431 | Environment setup, baselines, Stable-Baselines3 reference runs |
-
-Report: `report/main.pdf` · Presentation base: `docs/SUNUM_TABAN.md` · Results digest: `docs/SONUC_OZETI.md`
 
 ```mermaid
 flowchart LR
@@ -31,7 +29,7 @@ flowchart LR
   A --> C[Heuristic controller<br/>hand-written rules]
   A --> D[Tabular Q-learning / SARSA<br/>186k discretized states]
   A --> E[DQN from scratch<br/>replay + target net + epsilon-greedy]
-  E --> F[Ablations<br/>drop target net / shrink buffer]
+  E --> F[Ablations<br/>target net / buffer / exploration / reward]
   B --> G[5-seed evaluation<br/>mean +/- std, 100-episode final test]
   C --> G
   D --> G
@@ -39,24 +37,30 @@ flowchart LR
   F --> G
 ```
 
-## The project in three sentences
+## Environment and problem
 
-The only thing LunarLander ever hands the agent is a **signal** — eight numbers of
-state and one scalar reward — and every method here is a different answer to the
-question *how do you follow that signal well enough to land?* A hand-written heuristic
-follows rules a human wrote (it lands, but it learns nothing); a tabular agent tries to
-memorize the signal in 186,624 discrete boxes and fails, because splitting a continuous
-signal into boxes leaves almost no data in each one; a neural network follows the same
-signal but **shares** what it learns across all similar states, which is why our
-from-scratch DQN is the only *learning* method that actually solves the task. The twist
-is that a bare network chasing its own moving estimate is unstable — so the real lesson
-of the project is the two fixes that make it work, which we demonstrate by removing them
-and watching the agent fall apart.
+**What the agent observes.** Eight numbers per frame — the complete state signal:
 
-## The method
+| # | Observation | # | Observation |
+|---|-------------|---|-------------|
+| 1 | x position (pad at 0) | 5 | lander angle |
+| 2 | y position (altitude) | 6 | angular velocity |
+| 3 | x velocity | 7 | left leg in contact (0/1) |
+| 4 | y velocity | 8 | right leg in contact (0/1) |
 
-A Deep Q-Network learns an action-value function `Q(s, a)` — the total future reward
-expected from taking action `a` in state `s` — by pushing its estimate toward the
+**What it can do.** Four discrete actions, one per frame: do nothing, fire left
+engine, fire main engine, fire right engine. There is no "land" action — landing
+is just the consequence of firing the right engines at the right times.
+
+**The goal.** Touch down gently on the landing pad, legs first, and come to rest.
+An episode ends on landing, crashing, flying out of bounds, or a 1000-step time
+limit. The task counts as **solved at an average return of +200** over 100
+episodes; a random agent scores about −180.
+
+## Method
+
+A Deep Q-Network learns an action-value function $Q(s, a)$ — the total future reward
+expected from taking action $a$ in state $s$ — by pushing its estimate toward the
 **temporal-difference target** derived from the Bellman equation:
 
 $$
@@ -65,13 +69,12 @@ y \;=\; r \;+\; \gamma \,\max_{a'} \, Q_{\theta^{-}}(s', a'),
 \mathcal{L}(\theta) \;=\; \mathrm{Huber}\!\left(\, Q_{\theta}(s, a) \;-\; y \,\right).
 $$
 
-Here `r + γ max Q(s', a')` is the signal we follow: the gap between what the network
-*predicted* and what actually happened is the **TD error**, exactly the error signal of
-a control loop. Two engineering choices make following it stable, and they are the heart
-of this project:
+The gap between what the network *predicted* and what actually happened is the
+**TD error**, exactly the error signal of a control loop. Two engineering choices
+make following it stable, and they are the heart of this project:
 
-- **Target network** `Q_{θ⁻}` — a frozen copy of the weights, refreshed every `C`
-  steps. Without it, the target `y` is computed from the *same* network being updated,
+- **Target network** $Q_{\theta^-}$ — a frozen copy of the weights, refreshed every $C$
+  steps. Without it, the target $y$ is computed from the *same* network being updated,
   so the agent chases a reference that moves every step. Fixing the reference is what
   makes the chase converge. *(We wrote this as a hard copy every 250 steps.)*
 
@@ -79,12 +82,108 @@ of this project:
   independent samples. Storing transitions and sampling a random batch **decorrelates**
   the signal so gradients stop reinforcing the last few seconds of play.
 
-Everything — network, replay buffer, target network, epsilon-greedy exploration, the
-training loop — is written in plain PyTorch in [`src/dqn_scratch.py`](src/dqn_scratch.py)
-(~230 lines, no RL library). We deliberately use the **same hyperparameters** as the
+Everything — network, replay buffer, target network, exploration, the training
+loop — is written in plain PyTorch in [`src/dqn_scratch.py`](src/dqn_scratch.py)
+(~260 lines, no RL library). We deliberately use the **same hyperparameters** as the
 Stable-Baselines3 reference so that matching its performance is itself a correctness
 check on our implementation. The tabular agents in
 [`src/tabular.py`](src/tabular.py) are hand-written too.
+
+## Reward and penalty design
+
+LunarLander's native reward is **dense and shaped** (not sparse): every frame the
+agent is scored for moving toward the pad, slowing down, and staying upright; each
+leg touching ground pays **+10**; the episode ends with **+100 for landing** or
+**−100 for crashing**; and every firing frame costs fuel — **−0.3 for the main
+engine, −0.03 for a side engine**. So the signal already contains two different
+kinds of teaching: the big terminal rewards say *what* to achieve, the small
+per-frame penalties say *how not to waste*.
+
+**What we changed, and why.** We kept the shaping (it is what makes the task
+learnable in 150k steps) and instead asked what the *fuel penalty* is actually for,
+by cancelling it in the training signal only (`--no-fuel-cost` adds the cost back
+to each firing frame's reward before it enters the replay buffer). Evaluation
+stays in the native scale, so the two agents are scored by the same judge:
+
+| Training signal | Return (mean ± std) | Success | Solved |
+|---|---|---|---|
+| native reward (fuel penalty on) | 216.8 ± 40.2 | 73% | 3 / 5 |
+| fuel penalty cancelled in training | 180.1 ± 11.0 | 71% | 0 / 3 |
+
+![reward-design ablation](figures/scratch/ablation_reward.png)
+
+The agent trained without fuel cost still *lands* almost as often (71% vs 73%) —
+but it burns fuel freely on the way down, and the waste costs it ~37 points of
+native return, dropping it below the solved line. **The fuel penalty is not what
+teaches landing; it is what makes landing efficient.** That is the cleanest
+demonstration we found of why reward design matters even when the task is already
+solvable.
+
+## Exploration
+
+**How the agent explores.** ε-greedy: with probability ε take a uniformly random
+action, otherwise the greedy $\arg\max_a Q(s,a)$. **How it changes during
+training:** ε decays linearly from **1.0 to 0.1 over the first 18k steps** (12% of
+training) and stays at 0.1 — the agent starts as a pure explorer and ends as a
+mostly-greedy pilot that still experiments once every ten frames.
+
+Our instructor asked to see exploration strategies *compared*, so we ran the same
+DQN under four schemes (everything else identical):
+
+| Exploration | Return (mean ± std) | Success | Solved |
+|---|---|---|---|
+| **decaying ε (1.0 → 0.1 over 18k)** | **216.8 ± 40.2** | 73% | **3 / 5** |
+| constant ε = 0.1 | 196.3 ± 29.3 | 67% | 1 / 3 |
+| pure greedy (ε = 0) | 95.8 ± 39.7 | 39% | 0 / 3 |
+| Boltzmann, $a \sim \mathrm{softmax}(Q/\tau)$, τ 1.0 → 0.05 | −8.7 ± 115.3 | 9% | 0 / 3 |
+
+![exploration ablation](figures/scratch/ablation_exploration.png)
+
+Reading the table top to bottom: **(1)** decay wins — explore hard while you know
+nothing, then exploit what you learned. **(2)** constant ε = 0.1 comes close but
+keeps paying an exploration tax forever (a 10% random thruster firing during a
+landing approach is expensive). The gap to decay is within the seed noise here, so
+we claim the ordering, not the margin. **(3)** pure greedy never recovers from its
+first wrong beliefs — the policy cannot be improved by data it never generates.
+**(4)** Boltzmann *looks* smarter (it weights actions by their value instead of
+exploring blindly) but is the worst run in the table, with one seed at −170. The
+reason is instructive: softmax is **scale-sensitive**. LunarLander Q-values grow
+into the hundreds, so $Q/\tau$ saturates and the policy turns near-deterministic
+long before the estimates deserve that confidence; making it work would need a
+temperature schedule tuned to the Q-scale. A method with more knobs is not better
+until its knobs are set — ε-greedy's one knob is dumb, honest, and enough here.
+
+## Experiments and comparisons
+
+### Our DQN vs. the library reference
+
+We compare against Stable-Baselines3 DQN **with the same hyperparameters** — if the
+two learning curves overlap, our from-scratch implementation is probably right:
+
+| | |
+|---|---|
+| ![scratch vs library](figures/scratch/scratch_curves.png) | ![target-network ablation](figures/scratch/ablation_target.png) |
+| **Our DQN vs. the library**, same settings — the curves overlap: our correctness check. | **Target-network ablation** — the working agent climbs to *solved*; removing the fix collapses it. |
+
+### Ablations — removing a part to show what it was for
+
+Each configuration strips something from the working DQN and re-runs it (3 seeds):
+
+| Configuration | Return (mean ± std) | What it shows |
+|---------------|---------------------|---------------|
+| Full DQN (50k buffer, target net on) | 216.8 ± 40.2 | the working agent |
+| Shrink buffer to 2k | −52.1 ± 4.5 | correlated samples — learning degrades |
+| **No target net + 2k buffer** | **−587.0 ± 0.0** | chasing a moving target — total collapse |
+
+The collapse row is worth reading twice: all three seeds score the *exact same*
+−587.0. That is not a bug — it is the signature of a **degenerate policy**. With the
+target network gone, the Q-values diverge toward 10¹⁰, the agent locks onto a single
+action regardless of state, and since the final test uses a fixed seed, three different
+broken networks replay the identical 100 episodes to the identical score. Breaking it
+this cleanly taught us more than the version that worked.
+
+More figures in [`figures/scratch/`](figures/scratch/): the buffer-size sweep
+(`ablation_buffer`) and the final-score comparison (`ablation_final_bars`).
 
 ## Results
 
@@ -107,34 +206,27 @@ collapses late in training. Our from-scratch network is compared at its *last* s
 still lands in the same league — with no collapsed seed. We did not tune to beat the
 library; we tuned to match it, and reading both numbers honestly is the point.
 
-### Ablations — removing a part to show what it was for
+## Videos
 
-Each configuration strips something from the working DQN and re-runs it (3 seeds).
+**The same agent, the same terrain, three moments of training** (seed-0 run,
+checkpoints at 15k / 60k / 150k steps):
 
-| Configuration | Return (mean ± std) | What it shows |
-|---------------|---------------------|---------------|
-| Full DQN (50k buffer, target net on) | 216.8 ± 40.2 | the working agent |
-| Shrink buffer to 2k | −52.1 ± 4.5 | correlated samples — learning degrades |
-| **No target net + 2k buffer** | **−587.0 ± 0.0** | chasing a moving target — total collapse |
+| Stage | What you see | Return |
+|---|---|---|
+| Early (15k steps) | hovers, afraid to commit, times out without landing | −34.9 |
+| Middle (60k steps) | lands — but slowly, wobbling, burning fuel for 19 seconds | +175.3 |
+| Final (150k steps) | a clean, confident 3.5-second descent | +258.7 |
 
-The collapse row is worth reading twice: all three seeds score the *exact same*
-−587.0. That is not a bug — it is the signature of a **degenerate policy**. With the
-target network gone, the Q-values diverge toward 10¹⁰, the agent locks onto a single
-action regardless of state, and since the final test uses a fixed seed, three different
-broken networks replay the identical 100 episodes to the identical score. Breaking it
-this cleanly taught us more than the version that worked.
+<!-- DRAG-AND-DROP ZONE: on github.com, edit this README and drop
+     videos/stage_early_15k.mp4, videos/stage_mid_60k.mp4, videos/stage_final_150k.mp4
+     here (in this order) so they render as inline players. -->
 
-### Figures
+Also in [`videos/`](videos/): the heuristic landing, the tabular agents failing,
+the random agent, and the no-target-net agent collapsing in real time.
+Regenerate any of them with `python src/record_stages.py` and
+`python src/record_videos.py`.
 
-| | |
-|---|---|
-| ![scratch vs library](figures/scratch/scratch_curves.png) | ![target-network ablation](figures/scratch/ablation_target.png) |
-| **Our DQN vs. the library**, same settings — the two learning curves overlap, our correctness check. | **Target-network ablation** — the working agent climbs to *solved*; removing the fix sends it to −580. |
-
-More in [`figures/scratch/`](figures/scratch/): the buffer-size sweep
-(`ablation_buffer`) and the final-score comparison (`ablation_final_bars`).
-
-## Quickstart
+## How to run
 
 Requires Python 3.10+. CPU is enough — the network is tiny (8→256→256→4) and the
 bottleneck is the Box2D physics, not the model. A full 150k-step DQN run is about
@@ -154,6 +246,14 @@ python src/dqn_scratch.py --seed 0 --out-dir results/scratch --tag main
 # watch an ablation break: no target network + tiny buffer
 python src/dqn_scratch.py --seed 0 --no-target --buffer-size 2000 --out-dir results/scratch --tag notarget_smallbuf
 
+# exploration variants
+python src/dqn_scratch.py --seed 0 --eps-start 0 --eps-min 0 --tag explore_greedy      # pure greedy
+python src/dqn_scratch.py --seed 0 --eps-start 0.1 --eps-min 0.1 --tag explore_eps01   # constant eps
+python src/dqn_scratch.py --seed 0 --exploration boltzmann --tag explore_boltzmann     # softmax(Q/tau)
+
+# reward-design ablation: cancel the fuel penalty in the training signal
+python src/dqn_scratch.py --seed 0 --no-fuel-cost --tag reward_nofuel
+
 # baselines: random agent + Gymnasium heuristic controller
 python src/baselines.py
 ```
@@ -161,27 +261,33 @@ python src/baselines.py
 ### Reproduce everything
 
 ```bash
-bash run_ablations.sh      # 14 from-scratch DQN runs (5 main + 9 ablation), ~40 min
+bash run_ablations.sh          # 14 runs: 5-seed main + target/buffer ablations (~40 min)
+bash run_exploration.sh        # 13 runs: exploration + reward ablations + stage checkpoints (~45 min)
 python src/analyze.py          # tables + figures for the library/tabular runs
 python src/analyze_scratch.py  # tables + figures for the from-scratch runs
+python src/analyze_exploration.py  # exploration + reward figures and tables
 python src/record_videos.py    # rollout videos (needs ffmpeg)
+python src/record_stages.py    # early/middle/final videos of the same agent
 ```
 
 ## Layout
 
 ```
-src/dqn_scratch.py        DQN from scratch — replay buffer, target net, epsilon-greedy (no RL library)
+src/dqn_scratch.py        DQN from scratch — replay, target net, eps-greedy/Boltzmann, reward ablation
 src/dqn.py                DQN reference (Stable-Baselines3)
 src/tabular.py            Q-learning and SARSA with state discretization
 src/baselines.py          random agent + heuristic controller
 src/analyze.py            tables and figures (library + tabular)
 src/analyze_scratch.py    tables and figures (from-scratch runs)
+src/analyze_exploration.py  exploration + reward-design figures
 src/record_videos.py      rollout videos
-run_ablations.sh          runs the full 14-run from-scratch matrix
+src/record_stages.py      the same agent at 15k / 60k / 150k steps
+run_ablations.sh          the 14-run target/buffer matrix
+run_exploration.sh        the 13-run exploration/reward matrix
 results/scratch/          JSON logs + .pt weights of the from-scratch runs
-results/                  JSON logs of the library/tabular runs
 figures/scratch/          plots for the from-scratch study
+videos/                   short rollout clips (also embedded above)
 docs/SUNUM_TABAN.md       presentation base ("everything is a signal")
 docs/SONUC_OZETI.md       results digest
-report/                   LaTeX source of the report
+report/                   LaTeX source of the earlier report draft
 ```
