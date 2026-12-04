@@ -8,11 +8,19 @@ Deep Q-Network we wrote ourselves — then take that network apart, piece by pie
 show what each part is actually for.
 
 <p>
+  <a href="https://github.com/selimfedakar/lunarlander-rl/actions/workflows/smoke.yml"><img alt="CI" src="https://github.com/selimfedakar/lunarlander-rl/actions/workflows/smoke.yml/badge.svg"></a>
+  <a href="https://colab.research.google.com/github/selimfedakar/lunarlander-rl/blob/main/notebooks/train_dqn_colab.ipynb"><img alt="Open in Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-blue.svg">
   <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.x-ee4c2c.svg?logo=pytorch&logoColor=white">
   <img alt="Gymnasium" src="https://img.shields.io/badge/Gymnasium-LunarLander--v3-0a7e07.svg">
   <img alt="runs 26 scratch + 36 baseline" src="https://img.shields.io/badge/runs-26%20scratch%20%2B%2036%20baseline-brightgreen.svg">
   <img alt="course CMP4501" src="https://img.shields.io/badge/BAU-CMP4501%20Fall%202026-black.svg">
+</p>
+
+<p align="center">
+  <img src="videos/hero_landing.gif" width="560" alt="The from-scratch DQN landing in 3.5 seconds after 150k training steps">
+  <br>
+  <em>The finished agent: a 3.5-second landing, 150k training steps after it could not land at all.</em>
 </p>
 
 **Group 9 — CMP4501 Introduction to Artificial Intelligence and Expert Systems, Fall 2026**
@@ -211,20 +219,21 @@ library; we tuned to match it, and reading both numbers honestly is the point.
 **The same agent, the same terrain, three moments of training** (seed-0 run,
 checkpoints at 15k / 60k / 150k steps):
 
-| Stage | What you see | Return |
-|---|---|---|
-| Early (15k steps) | hovers, afraid to commit, times out without landing | −34.9 |
-| Middle (60k steps) | lands — but slowly, wobbling, burning fuel for 19 seconds | +175.3 |
-| Final (150k steps) | a clean, confident 3.5-second descent | +258.7 |
+| Early — 15k steps | Middle — 60k steps | Final — 150k steps |
+|:---:|:---:|:---:|
+| ![early](videos/stage_early_15k.gif) | ![middle](videos/stage_mid_60k.gif) | ![final](videos/stage_final_150k.gif) |
+| hovers, afraid to commit, times out without landing · **−34.9** | lands — slowly, wobbling, burning fuel for 19 s · **+175.3** | a clean, confident 3.5-second descent · **+258.7** |
 
-<!-- DRAG-AND-DROP ZONE: on github.com, edit this README and drop
-     videos/stage_early_15k.mp4, videos/stage_mid_60k.mp4, videos/stage_final_150k.mp4
-     here (in this order) so they render as inline players. -->
-
-Also in [`videos/`](videos/): the heuristic landing, the tabular agents failing,
-the random agent, and the no-target-net agent collapsing in real time.
-Regenerate any of them with `python src/record_stages.py` and
+Also in [`videos/`](videos/): the original mp4 clips, the heuristic landing, the
+tabular agents failing, the random agent, and the no-target-net agent collapsing
+in real time. Regenerate any of them with `python src/record_stages.py` and
 `python src/record_videos.py`.
+
+<!-- After the group presentation video is uploaded (YouTube, unlisted), add here:
+     **Narrated walkthrough (~13 min):** <link> -->
+
+For a hands-on version of this README, the Colab badge at the top trains the
+same agent in your browser and plots its learning curve.
 
 ## How to run
 
