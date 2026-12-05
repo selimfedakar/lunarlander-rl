@@ -20,9 +20,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y swig
 
       - name: Install CPU torch
-        # The CPU wheel index tops out at 2.14.1 while requirements.txt pins 2.15.0
-        # (a CUDA-sized download from PyPI). The smoke run does not depend on the
-        # exact torch version, so CI uses the latest CPU wheel instead of the pin.
+        # Same version as requirements.txt, but from the CPU wheel index —
+        # plain PyPI would download the CUDA-sized build.
         run: pip install "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
 
       - name: Install Python requirements (minus torch pin and SB3, unused by the smoke run)
