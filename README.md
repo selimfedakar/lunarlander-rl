@@ -237,11 +237,16 @@ in real time. Regenerate any of them with `python src/record_stages.py` and
 `python src/record_videos.py`.
 
 **Training showreel.** [`videos/showreel/showreel_full.mp4`](videos/showreel/showreel_full.mp4)
-(1:26, built by `python src/make_showreel.py`) watches one agent across the whole
-run — step counter, attempt counter and speed badge on every frame: three crashes
-at step 2k, the hovering plateau, the first landing at 40k, the relapse at 50k, a
-real-time final landing, and a split screen of the never-explored (ε = 0) agent
-against the explore-then-fade agent on three terrains.
+(1:40, 1080p, built by `python src/make_showreel.py`). Every algorithm in this repo
+flies the same terrain one by one (random, heuristic, tabular Q-learning, SARSA, the
+broken DQN). Then we follow our DQN across the whole run: crashes at 2k steps, the
+hovering plateau, the first landing at 40k (attempt #143), the relapse at 50k, and a
+real-time final landing. A split screen puts the never-explored (ε = 0) agent against
+the explore-then-fade agent on three terrains, and the reel ends with the training
+curve and the scoreboards. Frames are drawn by
+[`src/pretty_render.py`](src/pretty_render.py) from the environment's actual Box2D
+state, so nothing on screen is generated or staged. Outcome labels come from the
+terminal reward, and every return shown matches a headless re-run exactly.
 
 <!-- After the narrated video is uploaded to YouTube, add here:
      **Narrated video (Turkish, ~3 min):** <link> -->
@@ -307,7 +312,8 @@ src/analyze_scratch.py    tables and figures (from-scratch runs)
 src/analyze_exploration.py  exploration + reward-design figures
 src/record_videos.py      rollout videos
 src/record_stages.py      the same agent at 15k / 60k / 150k steps
-src/make_showreel.py      the narrated-video showreel (step/attempt counters, split screen)
+src/make_showreel.py      the 1080p training showreel (all algorithms, training montage, split screen)
+src/pretty_render.py      cinematic renderer drawing the real Box2D state
 run_ablations.sh          the 14-run target/buffer matrix
 run_exploration.sh        the 13-run exploration/reward matrix
 results/scratch/          JSON logs + .pt weights of the from-scratch runs
