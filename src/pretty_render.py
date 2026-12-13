@@ -135,7 +135,7 @@ class PrettyRenderer:
         stars = _stars(rng)
         self._base_sky.paste(stars, (0, 0), stars)
         planet = _planet()
-        self._base_sky.paste(planet, (W - 420, 40), planet)
+        self._base_sky.paste(planet, (W - 760, 150), planet)  # top-right corner is the facecam
         self._rng = rng
         self.bg = None
 

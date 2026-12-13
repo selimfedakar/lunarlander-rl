@@ -1,0 +1,21 @@
+{
+ "duration": 25.0,
+ "events": [
+  [
+   0.0,
+   "training curve starts drawing (attempt 1 at left)"
+  ],
+  [
+   4.0,
+   "curve at ~attempt 120"
+  ],
+  [
+   8.0,
+   "curve at ~attempt 240"
+  ],
+  [
+   16.0,
+   "curve complete (attempt 475), hold"
+  ]
+ ]
+}

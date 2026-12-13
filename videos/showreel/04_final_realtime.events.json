@@ -1,0 +1,17 @@
+{
+ "duration": 11.04,
+ "events": [
+  [
+   0.0,
+   "step 150,000 final agent on screen (pre-roll)"
+  ],
+  [
+   2.5,
+   "final: lift-off (real time)"
+  ],
+  [
+   6.04,
+   "final: LANDED, return +258.7"
+  ]
+ ]
+}

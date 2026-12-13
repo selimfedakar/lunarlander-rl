@@ -1,0 +1,41 @@
+{
+ "duration": 37.7,
+ "events": [
+  [
+   0.0,
+   "split screen, terrain 7 starts (real time)"
+  ],
+  [
+   3.0,
+   "split terrain 7: lift-off"
+  ],
+  [
+   6.54,
+   "split terrain 7: never-explored CRASHED +12.0 | explore-then-fade LANDED +258.7"
+  ],
+  [
+   11.04,
+   "split screen, terrain 21 starts (real time)"
+  ],
+  [
+   14.04,
+   "split terrain 21: lift-off"
+  ],
+  [
+   21.02,
+   "split terrain 21: never-explored LANDED +286.1 | explore-then-fade LANDED +296.2"
+  ],
+  [
+   25.52,
+   "split screen, terrain 42 starts (real time)"
+  ],
+  [
+   28.52,
+   "split terrain 42: lift-off"
+  ],
+  [
+   33.2,
+   "split terrain 42: never-explored CRASHED +26.1 | explore-then-fade LANDED +267.3"
+  ]
+ ]
+}

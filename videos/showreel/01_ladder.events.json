@@ -1,0 +1,69 @@
+{
+ "duration": 59.94,
+ "events": [
+  [
+   0.0,
+   "RANDOM starts (real time, 80 sim steps = 1.6s of flight)"
+  ],
+  [
+   4.5,
+   "RANDOM: lift-off"
+  ],
+  [
+   6.1,
+   "RANDOM: CRASHED, return -81.5"
+  ],
+  [
+   8.6,
+   "HAND-WRITTEN RULES starts (real time, 299 sim steps = 6.0s of flight)"
+  ],
+  [
+   13.1,
+   "HAND-WRITTEN RULES: lift-off"
+  ],
+  [
+   19.08,
+   "HAND-WRITTEN RULES: LANDED, return +248.6"
+  ],
+  [
+   21.58,
+   "TABULAR Q-LEARNING starts (3x, 1000 sim steps = 20.0s of flight)"
+  ],
+  [
+   26.08,
+   "TABULAR Q-LEARNING: lift-off"
+  ],
+  [
+   32.76,
+   "TABULAR Q-LEARNING: TIMED OUT, return +66.8"
+  ],
+  [
+   35.26,
+   "SARSA starts (real time, 172 sim steps = 3.4s of flight)"
+  ],
+  [
+   39.76,
+   "SARSA: lift-off"
+  ],
+  [
+   43.2,
+   "SARSA: CRASHED, return -66.6"
+  ],
+  [
+   45.7,
+   "DQN, STABILIZERS REMOVED starts (real time, 62 sim steps = 1.2s of flight)"
+  ],
+  [
+   50.2,
+   "DQN, STABILIZERS REMOVED: lift-off"
+  ],
+  [
+   51.44,
+   "DQN, STABILIZERS REMOVED: CRASHED, return -458.2"
+  ],
+  [
+   53.94,
+   "card: OUR CONTENDER"
+  ]
+ ]
+}

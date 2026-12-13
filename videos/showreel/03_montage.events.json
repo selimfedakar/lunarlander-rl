@@ -1,0 +1,101 @@
+{
+ "duration": 118.5,
+ "events": [
+  [
+   0.0,
+   "step 5,000 / attempt #51 starts (3x, 1000 sim steps = 20.0s of flight)"
+  ],
+  [
+   6.68,
+   "step 5,000 / attempt #51: TIMED OUT, return -248.8"
+  ],
+  [
+   9.48,
+   "step 10,000 / attempt #94 starts (3x, 1000 sim steps = 20.0s of flight)"
+  ],
+  [
+   16.16,
+   "step 10,000 / attempt #94: TIMED OUT, return -92.5"
+  ],
+  [
+   18.96,
+   "step 15,000 / attempt #114 starts (3x, 1000 sim steps = 20.0s of flight)"
+  ],
+  [
+   25.64,
+   "step 15,000 / attempt #114: TIMED OUT, return -34.9"
+  ],
+  [
+   28.44,
+   "step 20,000 / attempt #121 starts (3x, 1000 sim steps = 20.0s of flight)"
+  ],
+  [
+   35.12,
+   "step 20,000 / attempt #121: TIMED OUT, return -38.4"
+  ],
+  [
+   37.92,
+   "step 30,000 / attempt #131 starts (3x, 1000 sim steps = 20.0s of flight)"
+  ],
+  [
+   44.6,
+   "step 30,000 / attempt #131: TIMED OUT, return -66.3"
+  ],
+  [
+   47.4,
+   "step 40,000 / attempt #143 starts (real time, 456 sim steps = 9.1s of flight)"
+  ],
+  [
+   56.52,
+   "step 40,000 / attempt #143: LANDED, return +204.9"
+  ],
+  [
+   60.52,
+   "step 50,000 / attempt #161 starts (2x, 1000 sim steps = 20.0s of flight)"
+  ],
+  [
+   70.52,
+   "step 50,000 / attempt #161: TIMED OUT, return -51.2"
+  ],
+  [
+   74.52,
+   "step 60,000 / attempt #176 starts (3x, 934 sim steps = 18.7s of flight)"
+  ],
+  [
+   80.76,
+   "step 60,000 / attempt #176: LANDED, return +175.3"
+  ],
+  [
+   83.56,
+   "step 80,000 / attempt #256 starts (real time, 324 sim steps = 6.5s of flight)"
+  ],
+  [
+   90.04,
+   "step 80,000 / attempt #256: LANDED, return +259.8"
+  ],
+  [
+   92.84,
+   "step 100,000 / attempt #308 starts (real time, 409 sim steps = 8.2s of flight)"
+  ],
+  [
+   101.02,
+   "step 100,000 / attempt #308: LANDED, return +224.7"
+  ],
+  [
+   103.82,
+   "step 120,000 / attempt #371 starts (2x, 582 sim steps = 11.6s of flight)"
+  ],
+  [
+   109.64,
+   "step 120,000 / attempt #371: LANDED, return +243.8"
+  ],
+  [
+   112.44,
+   "step 140,000 / attempt #432 starts (real time, 103 sim steps = 2.1s of flight)"
+  ],
+  [
+   114.5,
+   "step 140,000 / attempt #432: CRASHED, return +14.8"
+  ]
+ ]
+}

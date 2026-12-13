@@ -237,7 +237,8 @@ in real time. Regenerate any of them with `python src/record_stages.py` and
 `python src/record_videos.py`.
 
 **Training showreel.** [`videos/showreel/showreel_full.mp4`](videos/showreel/showreel_full.mp4)
-(1:40, 1080p, built by `python src/make_showreel.py`). Every algorithm in this repo
+(5:02, 1080p, built by `python src/make_showreel.py`; every on-screen event is
+timestamped in [`videos/showreel/timeline.md`](videos/showreel/timeline.md)). Every algorithm in this repo
 flies the same terrain one by one (random, heuristic, tabular Q-learning, SARSA, the
 broken DQN). Then we follow our DQN across the whole run: crashes at 2k steps, the
 hovering plateau, the first landing at 40k (attempt #143), the relapse at 50k, and a
@@ -249,7 +250,7 @@ state, so nothing on screen is generated or staged. Outcome labels come from the
 terminal reward, and every return shown matches a headless re-run exactly.
 
 <!-- After the narrated video is uploaded to YouTube, add here:
-     **Narrated video (Turkish, ~3 min):** <link> -->
+     **Narrated video (~5 min):** <link> -->
 <!-- After the group presentation video is uploaded (YouTube, unlisted), add here:
      **Narrated walkthrough (~13 min):** <link> -->
 
@@ -314,6 +315,7 @@ src/record_videos.py      rollout videos
 src/record_stages.py      the same agent at 15k / 60k / 150k steps
 src/make_showreel.py      the 1080p training showreel (all algorithms, training montage, split screen)
 src/pretty_render.py      cinematic renderer drawing the real Box2D state
+src/add_facecam.py        overlays the narrator camera (circle, top-right) and voice onto the reel
 run_ablations.sh          the 14-run target/buffer matrix
 run_exploration.sh        the 13-run exploration/reward matrix
 results/scratch/          JSON logs + .pt weights of the from-scratch runs

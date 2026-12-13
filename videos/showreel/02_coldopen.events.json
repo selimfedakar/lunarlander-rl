@@ -1,0 +1,33 @@
+{
+ "duration": 18.62,
+ "events": [
+  [
+   0.0,
+   "step 2,000 (terrain 3) starts (2x, 405 sim steps = 8.1s of flight)"
+  ],
+  [
+   2.5,
+   "step 2,000 (terrain 3): lift-off"
+  ],
+  [
+   6.56,
+   "step 2,000 (terrain 3): CRASHED, return -324.1"
+  ],
+  [
+   8.06,
+   "step 2,000 (terrain 11) starts (2x, 309 sim steps = 6.2s of flight)"
+  ],
+  [
+   11.16,
+   "step 2,000 (terrain 11): CRASHED, return -253.2"
+  ],
+  [
+   12.66,
+   "step 2,000 (terrain 7) starts (2x, 446 sim steps = 8.9s of flight)"
+  ],
+  [
+   17.12,
+   "step 2,000 (terrain 7): CRASHED, return -269.7"
+  ]
+ ]
+}

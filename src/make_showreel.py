@@ -42,6 +42,8 @@ W, H = 1920, 1080
 FPS = 50                  # LunarLander's native simulation rate
 TERRAIN_SEED = 7          # same terrain as the README stage clips
 FADE = 12                 # frames of fade in/out per segment
+FACECAM = (W - 350, 30, W - 30, 350)  # top-right circle reserved for the narrator's camera
+PLAN = "--plan" in sys.argv  # compute the timeline only: no drawing, no encoding
 
 CHECKPOINTS = [2000, 5000, 10000, 15000, 20000, 30000, 40000, 50000,
                60000, 80000, 100000, 120000, 140000]
@@ -87,12 +89,20 @@ class Writer:
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264",
                "-preset", "veryfast", "-pix_fmt", "yuv420p", "-crf", "19", path]
-        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+        self.p = None if PLAN else subprocess.Popen(cmd, stdin=subprocess.PIPE)
+        self.events = []
+
+    def mark(self, text):
+        """Timestamp an on-screen event (seconds from segment start) for the timeline."""
+        self.events.append((round(self.n / FPS, 2), text))
 
     def _emit(self, f):
         self.p.stdin.write(np.ascontiguousarray(f, dtype=np.uint8).tobytes())
 
     def write(self, f):
+        if PLAN:
+            self.n += 1
+            return
         if self.n < FADE:
             f = (np.asarray(f, dtype=np.float32) * (self.n + 1) / FADE).astype(np.uint8)
         self.n += 1
@@ -105,11 +115,18 @@ class Writer:
             self.write(f)
 
     def close(self):
+        if PLAN:
+            with open(self.path.replace(".mp4", ".events.json"), "w") as fh:
+                json.dump({"duration": self.n / FPS, "events": self.events}, fh, indent=1)
+            print(f"planned {self.path} ({self.n / FPS:.1f}s)", flush=True)
+            return
         k = len(self.tail)
         for i, f in enumerate(self.tail):
             self._emit((np.asarray(f, dtype=np.float32) * (k - i) / (k + 1)).astype(np.uint8))
         self.p.stdin.close()
         self.p.wait()
+        with open(self.path.replace(".mp4", ".events.json"), "w") as fh:
+            json.dump({"duration": self.n / FPS, "events": self.events}, fh, indent=1)
         print(f"wrote {self.path} ({self.n / FPS:.1f}s)", flush=True)
 
 
@@ -155,8 +172,9 @@ def rollout(pi, seed, every=1):
     env = gym.make("LunarLander-v3", render_mode="rgb_array")
     obs, _ = env.reset(seed=seed)
     env.action_space.seed(seed)
-    RENDERER.reset(env)
-    yield RENDERER.frame(env), False, 0.0, None, None
+    if not PLAN:
+        RENDERER.reset(env)
+    yield (None if PLAN else RENDERER.frame(env)), False, 0.0, None, None
     G, n, done = 0.0, 0, False
     while not done:
         a = pi(env, obs)
@@ -164,7 +182,7 @@ def rollout(pi, seed, every=1):
         G += r
         n += 1
         done = term or trunc
-        frame = RENDERER.frame(env, a)  # every step: particle decay stays physical
+        frame = None if PLAN else RENDERER.frame(env, a)  # every step: particle decay stays physical
         if done:
             label, col = outcome(r, trunc and not term)
             yield frame, True, G, label, col
@@ -175,7 +193,7 @@ def rollout(pi, seed, every=1):
 
 def speed_for(n_steps, target_seconds):
     k = int(np.ceil(n_steps / (target_seconds * FPS)))
-    for s in (1, 2, 4, 8, 12, 16, 25):
+    for s in (1, 2, 3, 4, 6, 8, 12, 16, 25):
         if k <= s:
             return s
     return 25
@@ -186,16 +204,17 @@ def pill(d, box, alpha=165, radius=22):
     d.rounded_rectangle(box, radius=radius, fill=(8, 10, 22, alpha))
 
 
-def speed_badge(d, k, x=W - 60, y=40):
+def speed_badge(d, k, x0, y=40, h=132):
+    """Left-anchored speed pill; the top-right corner stays free for the facecam."""
     txt, col, glyphs = ("REAL TIME", WHITE, 1) if k <= 1 else (f"{k}x", GREEN, 2)
     tw = d.textlength(txt, font=MONO_L)
     gw = 26 * glyphs + 40
-    bx0 = x - tw - gw - 30
-    pill(d, [bx0, y, x, y + 84])
+    pill(d, [x0, y, x0 + gw + tw + 30, y + h])
+    cy = y + h / 2
     for j in range(glyphs):  # play / fast-forward glyph
-        ox = bx0 + 26 + j * 26
-        d.polygon([(ox, y + 24), (ox, y + 60), (ox + 26, y + 42)], fill=col)
-    d.text((bx0 + gw, y + 14), txt, font=MONO_L, fill=col)
+        ox = x0 + 26 + j * 26
+        d.polygon([(ox, cy - 18), (ox, cy + 18), (ox + 26, cy)], fill=col)
+    d.text((x0 + gw, cy - 32), txt, font=MONO_L, fill=col)
 
 
 def hud(frame, step=None, attempt=None, speed=None, title=None, subtitle=None,
@@ -209,6 +228,7 @@ def hud(frame, step=None, attempt=None, speed=None, title=None, subtitle=None,
         d.text((x + 20, 44), title, font=SANS_L, fill=title_col)
         if subtitle:
             d.text((x + 22, 130), subtitle, font=SANS_S, fill=GREY)
+        x += tw + 50 + 24
     if step is not None:
         val = f"{step:,}"
         tw = d.textlength(val, font=MONO_XL)
@@ -222,8 +242,9 @@ def hud(frame, step=None, attempt=None, speed=None, title=None, subtitle=None,
         pill(d, [x, 40, x + tw + 56, 172])
         d.text((x + 28, 50), "ATTEMPTS SO FAR", font=SANS_S, fill=GREY)
         d.text((x + 26, 78), val, font=MONO_XL, fill=AMBER)
+        x += tw + 56 + 24
     if speed is not None:
-        speed_badge(d, speed)
+        speed_badge(d, speed, x0=x, y=40, h=150 if title else 132)
     return img
 
 
@@ -254,14 +275,31 @@ def centered(d, y, text, font, fill=WHITE):
 
 
 # ---------------------------------------------------------------- segments
-def play_episode(wr, pi, seed, target_s, overlay, hold_s=0.9):
-    """Render one episode sped up to ~target_s seconds, then hold the result."""
+def play_episode(wr, pi, seed, target_s, overlay, hold_s=0.9, name="", pre_s=0.0):
+    """Hold the start frame pre_s seconds (room to introduce it), play the episode
+    sped up to ~target_s seconds, then hold the result."""
     n = episode_length(pi, seed)
     k = speed_for(n, target_s)
+    wr.mark(f"{name} starts ({'real time' if k == 1 else f'{k}x'}, {n} sim steps"
+            f" = {n / FPS:.1f}s of flight)")
     last = None
+    first = True
     for frame, done, G, label, col in rollout(pi, seed, every=k):
+        if first and pre_s > 0:
+            wr.hold(None if PLAN else np.asarray(overlay(frame, k)), pre_s)
+            wr.mark(f"{name}: lift-off")
+        first = False
+        if PLAN:
+            if done:
+                wr.mark(f"{name}: {label}, return {G:+.1f}")
+                wr.hold(None, hold_s)
+                last = (G, label)
+            else:
+                wr.write(None)
+            continue
         img = overlay(frame, k)
         if done:
+            wr.mark(f"{name}: {label}, return {G:+.1f}")
             img = result_banner(img, label, col, G)
             wr.hold(np.asarray(img), hold_s)
             last = (G, label)
@@ -274,6 +312,12 @@ def seg_title():
     wr = Writer(f"{OUT}/00_title.mp4")
     env = gym.make("LunarLander-v3", render_mode="rgb_array")
     env.reset(seed=TERRAIN_SEED)
+    if PLAN:
+        env.close()
+        wr.mark("title card")
+        wr.hold(None, 9.0)
+        wr.close()
+        return
     RENDERER.reset(env)
     base = RENDERER.bg.copy()  # the landing site, before the lander arrives
     env.close()
@@ -284,7 +328,8 @@ def seg_title():
     centered(d, 520, "Deep Q-Network written from scratch  ·  150,000 steps  ·  475 attempts",
              SANS_S, GREY)
     centered(d, 580, "every frame in this video is the real agent", SANS_S, (110, 116, 140))
-    wr.hold(np.asarray(base), 3.5)
+    wr.mark("title card")
+    wr.hold(np.asarray(base), 9.0)
     wr.close()
 
 
@@ -308,15 +353,17 @@ def seg_ladder():
     ]
     wr = Writer(f"{OUT}/01_ladder.mp4")
     for name, tag, col, pi in entries:
-        res = play_episode(wr, pi, TERRAIN_SEED, 3.2,
-                           lambda f, k: hud(f, title=name, subtitle=tag, title_col=col, speed=k))
+        res = play_episode(wr, pi, TERRAIN_SEED, 7.5,
+                           lambda f, k: hud(f, title=name, subtitle=tag, title_col=col, speed=k),
+                           hold_s=2.5, name=name, pre_s=4.5)
         print(f"  ladder {name}: {res[1]} {res[0]:+.1f}", flush=True)
     img = dark_canvas()
     d = ImageDraw.Draw(img)
     centered(d, 380, "OUR CONTENDER", SANS_M, GREY)
     centered(d, 440, "a neural network that starts knowing nothing", SANS_L, WHITE)
     centered(d, 560, "8 numbers in  →  256  →  256  →  4 engine choices out", MONO_S, GREEN)
-    wr.hold(np.asarray(img), 2.8)
+    wr.mark("card: OUR CONTENDER")
+    wr.hold(np.asarray(img), 6.0)
     wr.close()
 
 
@@ -325,8 +372,9 @@ def seg_coldopen(log):
     wr = Writer(f"{OUT}/02_coldopen.mp4")
     base = attempts_by(2000, log)
     for seed in (3, 11, TERRAIN_SEED):  # one checkpoint, three test terrains
-        play_episode(wr, pi, seed, 2.6,
-                     lambda f, k: hud(f, step=2000, attempt=base, speed=k), hold_s=0.7)
+        play_episode(wr, pi, seed, 5.0,
+                     lambda f, k: hud(f, step=2000, attempt=base, speed=k), hold_s=1.5,
+                     name=f"step 2,000 (terrain {seed})", pre_s=2.5 if seed == 3 else 0.0)
     wr.close()
 
 
@@ -335,8 +383,11 @@ def seg_montage(log):
     for step in CHECKPOINTS[1:]:
         pi = net_policy(load_net(f"results/scratch/dqn_showreel_s0_step{step}.pt"))
         att = attempts_by(step, log)
-        res = play_episode(wr, pi, TERRAIN_SEED, 2.4,
-                           lambda f, k: hud(f, step=step, attempt=att, speed=k), hold_s=0.6)
+        key = step in (40000, 50000, 140000)  # first landing, relapse, late crash
+        res = play_episode(wr, pi, TERRAIN_SEED, 11.0 if key else 9.0,
+                           lambda f, k: hud(f, step=step, attempt=att, speed=k),
+                           hold_s=4.0 if key else 2.8,
+                           name=f"step {step:,} / attempt #{att}")
         print(f"  montage {step}: {res[1]} {res[0]:+.1f}", flush=True)
     wr.close()
 
@@ -345,10 +396,24 @@ def seg_final(log):
     pi = net_policy(load_net("results/scratch/dqn_showreel_s0_model.pt"))
     att = len(log)
     wr = Writer(f"{OUT}/04_final_realtime.mp4")
+    wr.mark("step 150,000 final agent on screen (pre-roll)")
+    first = True
     for frame, done, G, label, col in rollout(pi, TERRAIN_SEED):
+        if first:
+            wr.hold(None if PLAN else np.asarray(hud(frame, step=150000, attempt=att, speed=1)), 2.5)
+            wr.mark("final: lift-off (real time)")
+            first = False
+        if PLAN:
+            if done:
+                wr.mark(f"final: {label}, return {G:+.1f}")
+                wr.hold(None, 5.0)
+            else:
+                wr.write(None)
+            continue
         img = hud(frame, step=150000, attempt=att, speed=1)
         if done:
-            wr.hold(np.asarray(result_banner(img, label, col, G)), 2.2)
+            wr.mark(f"final: {label}, return {G:+.1f}")
+            wr.hold(np.asarray(result_banner(img, label, col, G)), 5.0)
         else:
             wr.write(np.asarray(img))
     wr.close()
@@ -358,36 +423,54 @@ def seg_split():
     greedy = net_policy(load_net("results/scratch/dqn_greedyvid_s0_model.pt"))
     decay = net_policy(load_net("results/scratch/dqn_showreel_s0_model.pt"))
     wr = Writer(f"{OUT}/05_splitscreen.mp4")
-    pw, ph = 940, 529
+    pw, ph = 900, 506
     for seed in (TERRAIN_SEED, 21, 42):
         n = max(episode_length(greedy, seed), episode_length(decay, seed))
-        k = speed_for(n, 3.6)
+        k = speed_for(n, 9.0)
+        wr.mark(f"split screen, terrain {seed} starts ({'real time' if k == 1 else f'{k}x'})")
         ga = list(rollout(greedy, seed, every=k))
         da = list(rollout(decay, seed, every=k))
         m = max(len(ga), len(da))
         ga += [ga[-1]] * (m - len(ga))
         da += [da[-1]] * (m - len(da))
         for i, ((fg, dg, Gg, lg, cg), (fd, dd, Gd, ld, cd)) in enumerate(zip(ga, da)):
-            img = dark_canvas()
-            img.paste(Image.fromarray(fg).resize((pw, ph), Image.BILINEAR), (13, 300))
-            img.paste(Image.fromarray(fd).resize((pw, ph), Image.BILINEAR), (W - pw - 13, 300))
-            d = ImageDraw.Draw(img, "RGBA")
-            d.text((40, 150), "NEVER EXPLORED", font=SANS_L, fill=RED)
-            d.text((42, 226), "ε = 0: always its current best guess", font=SANS_S, fill=GREY)
-            d.text((W // 2 + 30, 150), "EXPLORED, THEN FADED", font=SANS_L, fill=GREEN)
-            d.text((W // 2 + 32, 226), "ε: 1.0 → 0.1, the agent we trained", font=SANS_S, fill=GREY)
-            d.text((40, 70), "same network · same terrain · only exploration differs", font=SANS_S, fill=GREY)
-            speed_badge(d, k, x=W - 40, y=60)
             last = i == m - 1
+            if PLAN:
+                if i == 0:
+                    wr.hold(None, 3.0)
+                    wr.mark(f"split terrain {seed}: lift-off")
+                if last:
+                    wr.mark(f"split terrain {seed}: never-explored {lg} {Gg:+.1f} | "
+                            f"explore-then-fade {ld} {Gd:+.1f}")
+                    wr.hold(None, 4.5)
+                else:
+                    wr.write(None)
+                continue
+            img = dark_canvas()
+            img.paste(Image.fromarray(fg).resize((pw, ph), Image.BILINEAR), (40, 380))
+            img.paste(Image.fromarray(fd).resize((pw, ph), Image.BILINEAR), (W - pw - 40, 380))
+            d = ImageDraw.Draw(img, "RGBA")
+            d.text((40, 60), "same network · same terrain · only exploration differs",
+                   font=SANS_S, fill=GREY)
+            speed_badge(d, k, x0=780, y=40, h=84)
+            d.text((40, 200), "NEVER EXPLORED", font=SANS_L, fill=RED)
+            d.text((42, 280), "ε = 0: always its current best guess", font=SANS_S, fill=GREY)
+            d.text((W - pw - 40, 200), "EXPLORED FIRST", font=SANS_L, fill=GREEN)
+            d.text((W - pw - 38, 280), "ε: 1.0 → 0.1, then mostly greedy", font=SANS_S, fill=GREY)
             if dg or last:
-                result_banner(img, lg or "", cg or WHITE, Gg, cx=13 + pw // 2, y=850, scale=0.7)
+                result_banner(img, lg or "", cg or WHITE, Gg, cx=40 + pw // 2, y=910, scale=0.7)
             if dd or last:
-                result_banner(img, ld or "", cd or WHITE, Gd, cx=W - 13 - pw // 2, y=850, scale=0.7)
+                result_banner(img, ld or "", cd or WHITE, Gd, cx=W - 40 - pw // 2, y=910, scale=0.7)
+            if i == 0:
+                wr.hold(np.asarray(img), 3.0)
+                wr.mark(f"split terrain {seed}: lift-off")
             if last:
-                wr.hold(np.asarray(img), 1.3)
+                wr.mark(f"split terrain {seed}: never-explored {lg} {Gg:+.1f} | "
+                        f"explore-then-fade {ld} {Gd:+.1f}")
+                wr.hold(np.asarray(img), 4.5)
             else:
                 wr.write(np.asarray(img))
-        print(f"  split seed {seed}: greedy {Gg:+.1f} / decay {Gd:+.1f}", flush=True)
+        print(f"  split seed {seed} done", flush=True)
     wr.close()
 
 
@@ -397,7 +480,7 @@ def seg_curve():
     k = 20
     smooth = np.convolve(rets, np.ones(k) / k, mode="valid")
     n = len(smooth)
-    x0, x1, y0, y1 = 160, W - 120, H - 150, 230
+    x0, x1, y0, y1 = 160, W - 120, H - 150, 400
     lo, hi = -350.0, 320.0
 
     def xy(i, v):
@@ -408,8 +491,21 @@ def seg_curve():
     ys = xy(0, 200.0)[1]
     yz = xy(0, 0.0)[1]
     wr = Writer(f"{OUT}/06_curve.mp4")
-    total = int(9.0 * FPS)
-    for f in range(total + int(3.0 * FPS)):
+    total = int(16.0 * FPS)
+    wr.mark("training curve starts drawing (attempt 1 at left)")
+    for f in range(total + int(9.0 * FPS)):
+        if PLAN:
+            if f in (total // 4, total // 2, total):
+                wr.mark({total // 4: "curve at ~attempt 120", total // 2: "curve at ~attempt 240",
+                         total: "curve complete (attempt 475), hold"}[f])
+            wr.write(None)
+            continue
+        if f == total // 4:
+            wr.mark("curve at ~attempt 120")
+        if f == total // 2:
+            wr.mark("curve at ~attempt 240")
+        if f == total:
+            wr.mark("curve complete (attempt 475), hold")
         upto = min(n, max(2, int(n * min(1.0, f / total))))
         img = dark_canvas()
         d = ImageDraw.Draw(img, "RGBA")
@@ -418,7 +514,7 @@ def seg_curve():
                "included · greedy test score: 216.8", font=SANS_S, fill=GREY)
         for xd in range(x0, x1, 30):
             d.line([(xd, ys), (xd + 16, ys)], fill=(220, 220, 230), width=3)
-        d.text((x1 - 250, ys - 44), "SOLVED  +200", font=MONO_S, fill=(220, 220, 230))
+        d.text((x0 + 10, ys - 44), "SOLVED  +200", font=MONO_S, fill=(220, 220, 230))
         d.line([(x0, yz), (x1, yz)], fill=(70, 74, 96), width=2)
         d.text((x0 - 70, yz - 18), "0", font=MONO_S, fill=GREY)
         d.line([(x0, y0), (x1, y0)], fill=(70, 74, 96), width=2)
@@ -436,19 +532,23 @@ def seg_curve():
 def bars(path, title, subtitle, rows, lo, hi, footer, solved=200.0):
     """Animated horizontal bar chart; rows = (label, value, colour, note)."""
     wr = Writer(path)
+    wr.mark(f"card: {title}")
     x0, x1 = 760, W - 260
     zero = x0 + (x1 - x0) * (0 - lo) / (hi - lo)
     xs = x0 + (x1 - x0) * (solved - lo) / (hi - lo)
-    grow, hold = int(2.2 * FPS), int(3.6 * FPS)
+    grow, hold = int(2.5 * FPS), int(8.5 * FPS)
     for f in range(grow + hold):
+        if PLAN:
+            wr.write(None)
+            continue
         t = min(1.0, f / grow)
         t = 1 - (1 - t) ** 3
         img = dark_canvas()
         d = ImageDraw.Draw(img, "RGBA")
         d.text((120, 70), title, font=SANS_L, fill=WHITE)
         d.text((122, 150), subtitle, font=SANS_S, fill=GREY)
-        top = 270
-        gap = min(130, (H - top - 160) // len(rows))
+        top = 420
+        gap = min(130, (H - top - 150) // len(rows))
         for i, (label, v, col, note) in enumerate(rows):
             y = top + i * gap
             d.text((120, y + 8), label, font=SANS_M, fill=WHITE)
@@ -495,6 +595,11 @@ def attempts_by(step, log):
 
 
 def concat():
+    if PLAN:
+        segs = sorted(f.replace(".events.json", ".mp4") for f in os.listdir(OUT)
+                      if f.endswith(".events.json") and f[:2].isdigit())
+        write_timeline(segs)
+        return
     segs = sorted(f for f in os.listdir(OUT) if f.endswith(".mp4") and f[:2].isdigit())
     lst = os.path.join(OUT, "concat.txt")
     with open(lst, "w") as fh:
@@ -504,6 +609,28 @@ def concat():
                     "-i", lst, "-c", "copy", f"{OUT}/showreel_full.mp4"], check=True)
     os.remove(lst)
     print(f"wrote {OUT}/showreel_full.mp4", flush=True)
+    write_timeline(segs)
+
+
+def mmss(t):
+    return f"{int(t // 60)}:{t % 60:04.1f}"
+
+
+def write_timeline(segs):
+    """Absolute timecodes of every on-screen event, for syncing the narration."""
+    lines = ["# Showreel timeline (generated by make_showreel.py)", "",
+             "| time | segment | event |", "|---|---|---|"]
+    t0 = 0.0
+    for seg in segs:
+        with open(os.path.join(OUT, seg.replace(".mp4", ".events.json"))) as fh:
+            ev = json.load(fh)
+        for t, text in ev["events"]:
+            lines.append(f"| {mmss(t0 + t)} | {seg[:-4]} | {text} |")
+        t0 += ev["duration"]
+    lines += ["", f"Total: {mmss(t0)}"]
+    with open(os.path.join(OUT, "timeline.md"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print(f"wrote {OUT}/timeline.md (total {mmss(t0)})", flush=True)
 
 
 SEGMENTS = {
@@ -522,6 +649,7 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     with open("results/scratch/dqn_showreel_s0.json") as fh:
         log = np.asarray(json.load(fh)["train_steps"])
-    for name in (sys.argv[1:] or list(SEGMENTS)):
+    names = [a for a in sys.argv[1:] if not a.startswith("--")]
+    for name in (names or list(SEGMENTS)):
         SEGMENTS[name](log)
     concat()
