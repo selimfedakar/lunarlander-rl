@@ -16,7 +16,7 @@
   header { text-align:center; padding:56px 0 24px; }
   h1 { font-family:'Google Sans',sans-serif; font-weight:500; font-size:2.4rem; line-height:1.2; margin:0 0 18px; }
   .authors { font-size:1.15rem; }
-  .authors span { margin:0 10px; white-space:nowrap; }
+  .authors span { margin:0 10px; white-space:nowrap; display:inline-block; }
   .affil { color:var(--muted); margin-top:6px; }
   .links { margin:22px 0 8px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
   .btn { display:inline-flex; align-items:center; gap:8px; background:var(--accent); color:#fff; text-decoration:none;
@@ -50,6 +50,10 @@
   .stat span { color:var(--muted); font-size:0.9rem; }
   pre { background:var(--soft); border-radius:8px; padding:14px; overflow-x:auto; font-size:0.85rem; }
   footer { color:var(--muted); font-size:0.88rem; text-align:center; padding:30px 0 50px; border-top:1px solid var(--line); }
+  img.fig { height:auto; max-width:100%; }
+  img.fig.narrow { display:block; max-width:520px; margin:0 auto; }
+  .tablewrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:8px 0; }
+  .tablewrap table { min-width:560px; margin:0; }
   @media (max-width:600px){ h1{font-size:1.8rem;} }
 </style>
 </head>
@@ -64,7 +68,7 @@
   <div class="affil">Bahçeşehir University · CMP4501 Introduction to AI and Expert Systems · Fall 2026 · Group 9</div>
   <div class="links">
     <a class="btn" href="report.pdf"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>Report (PDF)</a>
-    <a class="btn" href="https://github.com/your-username/lunarlander-rl"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+    <a class="btn" href="https://github.com/selimfedakar/lunarlander-rl"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
     <a class="btn" href="#videos"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Videos</a>
   </div>
 </header>
@@ -83,9 +87,9 @@
 
 <section>
   <h2>Abstract</h2>
-  <p class="abstract">In LunarLander an agent has to fly a small spacecraft onto a landing pad with three engines. The state is continuous, the terrain and the initial push are random, and one mistake at touchdown costs 100 points. We compare tabular Q-learning and tabular SARSA on a discretized state with a Deep Q-Network (DQN) on the raw state, against a random agent and Gymnasium's hand-written heuristic controller. Over 5 seeds and 100 greedy test episodes per seed, DQN reaches an average return of 248.5 and lands successfully 87% of the time after 150k environment steps, when we test the best checkpoint found during training. With the last network instead, one of five seeds collapses and the average drops to 55.7. Tabular Q-learning and SARSA reach −4.6 and −17.0 with about 41 times more environment steps: much better than random (−180.8), but far from solving the task.</p>
+  <p class="abstract">In LunarLander an agent has to fly a small spacecraft onto a landing pad with three engines. The state is continuous, the terrain and the initial push are random, and one mistake at touchdown costs 100 points. We compare tabular Q-learning and tabular SARSA on a discretized state with a Deep Q-Network (DQN) on the raw state, against a random agent and Gymnasium's hand-written heuristic controller. Over 5 seeds and 100 greedy test episodes per seed, DQN reaches an average return of 248.5 and lands successfully 87% of the time after 150k environment steps, when we test the best checkpoint found during training. With the last network instead, one of five seeds collapses and the average drops to 55.7. Tabular Q-learning and SARSA reach −4.6 and −17.0 with about 41 times more environment steps: much better than random (−180.8), but far from solving the task. After the video we ran 86 more runs of our from-scratch DQN, and with three stabilisers at 500k steps its last network reaches 270.0 ± 9.9 with all 5 seeds solved (<a href="#going-further">Going further</a>).</p>
   <div class="stats">
-    <div class="stat"><b>248.5</b><span>DQN average test return</span></div>
+    <div class="stat"><b>248.5</b><span>library DQN, best checkpoint, test return</span></div>
     <div class="stat"><b>87%</b><span>DQN successful landings</span></div>
     <div class="stat"><b>−4.6</b><span>Tabular Q-learning return</span></div>
     <div class="stat"><b>~41×</b><span>more steps used by the tabular agents</span></div>
@@ -128,8 +132,8 @@
       <tr><td>Random agent</td><td>-180.8 ± 16.7</td><td>0.0 ± 0.0%</td><td>–</td></tr>
       <tr><td>Tabular Q-learning</td><td>-4.6 ± 17.6</td><td>8.4 ± 2.2%</td><td>6.2M</td></tr>
       <tr><td>Tabular SARSA</td><td>-17.0 ± 30.5</td><td>6.0 ± 3.6%</td><td>6.6M</td></tr>
-      <tr><td>DQN (last network)</td><td>55.7 ± 326.1</td><td>64.6 ± 36.8%</td><td>150k</td></tr>
-      <tr class="best"><td>DQN (best checkpoint)</td><td>248.5 ± 20.2</td><td>87.0 ± 9.4%</td><td>150k</td></tr>
+      <tr><td>DQN, Stable-Baselines3 (last network)</td><td>55.7 ± 326.1</td><td>64.6 ± 36.8%</td><td>150k</td></tr>
+      <tr class="best"><td>DQN, Stable-Baselines3 (best checkpoint)</td><td>248.5 ± 20.2</td><td>87.0 ± 9.4%</td><td>150k</td></tr>
       <tr><td>Heuristic controller (not learned)</td><td>241.0 ± 13.4</td><td>90.2 ± 3.7%</td><td>–</td></tr>
     </tbody>
   </table>
@@ -147,6 +151,82 @@
   <img class="fig" src="figures/ablations.png" alt="Ablation learning curves">
   <p class="caption">One factor at a time, 3 seeds each. Left: grid resolution. Middle: ε-decay speed. Right: DQN with and without a target network.</p>
   <p>The ε-decay speed clearly matters for tabular Q-learning: decaying too slowly leaves the agent still exploring at the end (−71.3), decaying too fast stops exploration early (−26.7), and the medium schedule is best (−4.1). The grid resolution has an irregular effect (4 bins: 32.4, 6 bins: −4.1, 8 bins: 37.9) and no grid comes close to 200. Removing DQN's target network made no measurable difference in our runs (199.5 vs. 205.1, both with a std above 60).</p>
+</section>
+
+<section id="going-further">
+  <h2>Going further: budget, stability, wind</h2>
+  <p>Everything above is the project as we first finished it, and it is what the video shows. Then we asked <i>what happens if we just train longer?</i>, and the answer led to 86 additional runs of our from-scratch DQN. None of the original runs was re-run or changed: training is deterministic, and the first 150k steps of the unmodified 500k runs reproduce the original runs exactly (a difference of 0 at all 15 evaluation points).</p>
+
+  <h3>More training is not better</h3>
+  <img class="fig" src="figures/budget_500k.png" width="990" height="585" loading="lazy" alt="Evaluation return over 500k training steps for five seeds of the from-scratch DQN, with the test scores of the network at 150k steps, the last network and the best-evaluation network">
+  <div class="tablewrap"><table>
+    <thead><tr><th>Same five training runs, tested as...</th><th>Return (mean ± std)</th><th>Success</th><th>Solved</th></tr></thead>
+    <tbody>
+      <tr><td>network at 150k steps</td><td>216.8 ± 40.2</td><td>73%</td><td>3 / 5</td></tr>
+      <tr><td>last network at 500k steps</td><td>−2.9 ± 309.3</td><td>38%</td><td>1 / 5</td></tr>
+      <tr class="best"><td>best-evaluation network, same runs</td><td>258.7 ± 20.3</td><td>90%</td><td>5 / 5</td></tr>
+    </tbody>
+  </table></div>
+  <p>Every seed learns to land well at some point, but the network left at the end may be a bad one: seed 3 was at +285 after 160k steps and ends at −575, crashing in 100 of 100 test episodes. The agent learned, and then unlearned. It looks like the same instability as behind the library's 248.5 (best checkpoint) versus 55.7 (last network).</p>
+
+  <h3>What makes the last network trustworthy</h3>
+  <img class="fig" src="figures/stability_500k.png" width="990" height="750" loading="lazy" alt="Evaluation return over training and final test scores for the 500k agent with no stabiliser, each stabiliser alone, and all three together">
+  <div class="tablewrap"><table>
+    <thead><tr><th>Change to the 500k agent</th><th>Return (mean ± std)</th><th>Solved</th><th>Late evals ≥ 200</th><th>Drop best → final eval</th></tr></thead>
+    <tbody>
+      <tr><td>none (baseline)</td><td>−2.9 ± 309.3</td><td>1 / 5</td><td>54%</td><td>236.2</td></tr>
+      <tr><td>+ Double DQN target</td><td>54.0 ± 298.4</td><td>2 / 5</td><td>34%</td><td>201.5</td></tr>
+      <tr><td>+ gradient clipping (norm 10)</td><td>163.6 ± 51.7</td><td>2 / 5</td><td>71%</td><td>110.1</td></tr>
+      <tr><td>+ learning-rate decay (6.3e-4 → 1e-5)</td><td>239.1 ± 32.5</td><td>4 / 5</td><td>81%</td><td>74.2</td></tr>
+      <tr class="best"><td>all three</td><td>270.0 ± 9.9</td><td>5 / 5</td><td>84%</td><td>6.2</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">5 seeds each, 500k steps, last network tested. “Late evals ≥ 200”: share of periodic evaluations after step 150k above the solved line.</p>
+  <p>Learning-rate decay helps most and Double DQN alone does not clearly help (with five seeds, no single stabiliser is significantly different from the baseline). Together, the spread across seeds falls from ±309 to ±10 and the last network becomes as good as the best checkpoint (270.0 vs 258.7, not distinguishable).</p>
+  <img class="fig" src="videos/collapse_vs_stabilised.gif" width="720" height="302" loading="lazy" alt="Split screen on the same terrain: the 500k agent without stabilisers crashes, the stabilised 500k agent lands">
+  <p class="caption">Same seed, same terrain, same 500k steps. Left: no stabilisers, return −335.5. Right: all three, return +286.9. Over the first ten test terrains the left agent crashes or flies off on all 10 and the right one lands on 9.</p>
+  <img class="fig narrow" src="figures/failure_outcomes.png" width="1035" height="1674" loading="lazy" alt="Share of test episodes ending in success, low-scoring landing, timeout or crash, per seed, for four groups of agents">
+  <p class="caption">How the 100 test episodes end. Success: 73% at 150k steps, 38% for the last network at 500k, 90% for the best-evaluation network, 94% with all three stabilisers.</p>
+
+  <h3>Does the exploration ranking hold up?</h3>
+  <img class="fig" src="figures/replication_10seeds.png" width="990" height="720" loading="lazy" alt="Test return per seed for the four exploration schemes at 150k steps, original seeds and ten-seed replication">
+  <div class="tablewrap"><table>
+    <thead><tr><th>Exploration, 150k steps</th><th>Original seeds</th><th>All 10 seeds</th><th>Solved (of 10)</th></tr></thead>
+    <tbody>
+      <tr><td>decaying ε</td><td>216.8 ± 40.2</td><td>177.9 ± 100.5</td><td>6</td></tr>
+      <tr><td>constant ε = 0.1</td><td>196.3 ± 29.3</td><td>69.3 ± 286.3</td><td>4</td></tr>
+      <tr><td>pure greedy (ε = 0)</td><td>95.8 ± 39.7</td><td>125.2 ± 70.9</td><td>1</td></tr>
+      <tr><td>Boltzmann</td><td>−8.7 ± 115.3</td><td>102.2 ± 110.9</td><td>3</td></tr>
+    </tbody>
+  </table></div>
+  <p>With ten seeds per scheme the 150k ranking did not replicate: no scheme is distinguishable from decaying ε (p = 0.34, 0.22, 0.15). Our headline 216.8 is reproducible bit for bit, but it is the optimistic half of the distribution: over ten seeds the same agent scores 177.9 ± 100.5 and solves the task in 6 of 10. On the stabilised learner (500k steps, 5 seeds each) the picture is readable again:</p>
+  <img class="fig" src="figures/exploration_stable_500k.png" width="1500" height="660" loading="lazy" alt="Test return per seed for the four exploration schemes on the stabilised 500k learner">
+  <div class="tablewrap"><table>
+    <thead><tr><th>Exploration, stabilised learner</th><th>Return (mean ± std)</th><th>Success</th><th>Solved</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>decaying ε (1.0 → 0.1)</td><td>270.0 ± 9.9</td><td>94%</td><td>5 / 5</td></tr>
+      <tr><td>constant ε = 0.1</td><td>263.3 ± 18.6</td><td>91%</td><td>5 / 5</td></tr>
+      <tr><td>Boltzmann, softmax(Q/τ)</td><td>206.4 ± 40.3</td><td>61%</td><td>3 / 5</td></tr>
+      <tr><td>pure greedy (ε = 0)</td><td>146.7 ± 95.3</td><td>46%</td><td>2 / 5</td></tr>
+    </tbody>
+  </table></div>
+  <p>A little randomness is enough, and its schedule barely matters (difference 6.7, p = 0.59). Pure greedy is a coin flip: two seeds reach 257 and 269, three end between 60 and 82. With five seeds these p-values are suggestive, not conclusive.</p>
+
+  <h3>Wind the agent has never seen</h3>
+  <img class="fig" src="figures/wind_robustness.png" width="1020" height="600" loading="lazy" alt="Mean test return against wind power for the 150k agent, the stabilised 500k agent and the hand-written controller">
+  <div class="tablewrap"><table>
+    <thead><tr><th>Mean return (success rate)</th><th>no wind</th><th>wind 10</th><th>wind 20</th></tr></thead>
+    <tbody>
+      <tr><td>DQN, 150k steps</td><td>216.8 (73%)</td><td>128.9 (50%)</td><td>−22.9 (16%)</td></tr>
+      <tr><td>DQN, 500k steps, stabilised</td><td>270.0 (94%)</td><td>189.1 (63%)</td><td>22.5 (18%)</td></tr>
+      <tr><td>Hand-written rules</td><td>242.5 (89%)</td><td>164.3 (66%)</td><td>27.5 (26%)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Tested without retraining, the stabilised agent scores above the 150k agent at every wind level and above the hand-written controller up to wind 10 (not tested for significance); at wind 20 every controller crashes in most episodes. Three attempts to train in wind (from scratch, from scratch with the stabilisers, and fine-tuning the stabilised agent) all made it worse.</p>
+  <img class="fig" src="videos/wind10_150k_vs_stabilised.gif" width="720" height="336" loading="lazy" alt="Split screen at wind power 10: the 150k agent and the stabilised 500k agent both land, the stabilised one faster">
+  <p class="caption">Wind power 10, neither agent trained in wind. The stabilised agent lands in 169 steps (return +278.8), the 150k agent needs 465 (return +209.1).</p>
+
+  <p style="margin-top:18px">Full account, including how the test episodes end, the wind training attempts and what we would not claim: <a href="https://github.com/selimfedakar/lunarlander-rl#going-further-budget-stability-wind">README, “Going further”</a>.</p>
 </section>
 
 <section id="videos">
@@ -173,7 +253,7 @@
 
 <section>
   <h2>Reproduce</h2>
-<pre>git clone https://github.com/your-username/lunarlander-rl.git && cd lunarlander-rl
+<pre>git clone https://github.com/selimfedakar/lunarlander-rl.git && cd lunarlander-rl
 pip install -r requirements.txt
 python src/dqn.py --seed 0 --steps 150000
 python src/tabular.py --algo qlearning --seed 0 --episodes 20000 --decay 0.9997</pre>
