@@ -23,6 +23,12 @@ show what each part is actually for.
   <em>The finished agent: a 3.5-second landing, 150k training steps after it could not land at all.</em>
 </p>
 
+<p align="center">
+  <b>▶ <a href="https://youtu.be/iMFHrZW_LYk">Watch the 5-minute training showreel on YouTube</a></b>
+  <br>
+  <sub>every algorithm on the same terrain, then our DQN from its first crash to a clean landing</sub>
+</p>
+
 > **Headline comparison — one DQN, four ways of exploring.** We trained the *same*
 > network under four exploration schemes and nothing else changed:
 > **decaying ε 216.8** · constant ε = 0.1 → 196.3 · pure greedy (ε = 0) → 95.8 ·
@@ -249,8 +255,8 @@ curve and the scoreboards. Frames are drawn by
 state, so nothing on screen is generated or staged. Outcome labels come from the
 terminal reward, and every return shown matches a headless re-run exactly.
 
-<!-- After the narrated video is uploaded to YouTube, add here:
-     **Narrated video (~5 min):** <link> -->
+**Watch it on YouTube (5 min):** https://youtu.be/iMFHrZW_LYk
+
 <!-- After the group presentation video is uploaded (YouTube, unlisted), add here:
      **Narrated walkthrough (~13 min):** <link> -->
 
