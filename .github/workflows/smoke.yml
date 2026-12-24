@@ -29,6 +29,11 @@ jobs:
           grep -vE '^(torch|stable_baselines3)' requirements.txt > /tmp/req.txt
           pip install -r /tmp/req.txt
 
+      - name: Unit tests
+        run: |
+          pip install pytest
+          python -m pytest -q tests
+
       - name: Smoke train run
         run: python src/dqn_scratch.py --seed 0 --total-steps 1500 --eval-every 1500 --out-dir /tmp/smoke --tag ci
 
