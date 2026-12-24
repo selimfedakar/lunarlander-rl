@@ -34,9 +34,16 @@ LAB = {"main": "decaying eps (1.0 -> 0.1 over 18k)", "explore_eps01": "constant 
        "reward_nofuel": "fuel penalty cancelled (training only)"}
 
 
+# Seeds behind the published tables and figures. Later replication seeds (main 5-9,
+# the alternatives 3-9) are analysed separately by src/stats_scratch.py, so that this
+# script keeps reproducing the original figures exactly.
+ORIGINAL_SEEDS = {"main": 5}
+
+
 def load(tag):
+    n = ORIGINAL_SEEDS.get(tag, 3)
     return [json.load(open(f)) for f in sorted(glob.glob(f"results/scratch/dqn_{tag}_s*.json"))
-            if "step" not in f]
+            if "step" not in f and int(f.rsplit("_s", 1)[1].split(".")[0]) < n]
 
 
 def eval_curve(runs):

@@ -42,7 +42,14 @@ COL = {"main": "#2ca02c", "buf2k": "#ff7f0e", "buf500": "#9467bd",
 
 
 def load(pattern):
-    return [json.load(open(f)) for f in sorted(glob.glob(pattern))]
+    # Original seeds only (main 0-4, ablations 0-2): later replication seeds of the
+    # from-scratch runs are analysed by src/stats_scratch.py, so the published figures
+    # of this script stay reproducible. The SB3 reference in results/main is unaffected.
+    files = sorted(glob.glob(pattern))
+    if pattern.startswith("results/scratch/"):
+        n = 5 if "dqn_main_s" in pattern else 3
+        files = [f for f in files if int(f.rsplit("_s", 1)[1].split(".")[0]) < n]
+    return [json.load(open(f)) for f in files]
 
 
 def movavg(x, w=50):
