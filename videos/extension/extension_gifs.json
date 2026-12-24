@@ -1,0 +1,926 @@
+{
+ "collapse_vs_stabilised": {
+  "left": {
+   "return": -335.5,
+   "steps": 359,
+   "outcome": "CRASHED"
+  },
+  "right": {
+   "return": 286.9,
+   "steps": 171,
+   "outcome": "LANDED"
+  },
+  "speed": 1.0,
+  "duration_s": 9.76,
+  "size_bytes": 446670,
+  "test_index": 0,
+  "test_seed": 20000000,
+  "left_model": "results/scratch/dqn_long500k_s3_model.pt",
+  "right_model": "results/scratch/dqn_s500k_all_s3_model.pt",
+  "eval_first10": {
+   "left": [
+    {
+     "i": 0,
+     "seed": 20000000,
+     "return": -335.5,
+     "steps": 359,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 1,
+     "seed": 20000001,
+     "return": -403.8,
+     "steps": 349,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 2,
+     "seed": 20000002,
+     "return": -1055.6,
+     "steps": 225,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 3,
+     "seed": 20000003,
+     "return": -951.6,
+     "steps": 282,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 4,
+     "seed": 20000004,
+     "return": -762.0,
+     "steps": 324,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 5,
+     "seed": 20000005,
+     "return": -251.5,
+     "steps": 339,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 6,
+     "seed": 20000006,
+     "return": -166.5,
+     "steps": 310,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 7,
+     "seed": 20000007,
+     "return": -642.5,
+     "steps": 205,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 8,
+     "seed": 20000008,
+     "return": -301.1,
+     "steps": 289,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 9,
+     "seed": 20000009,
+     "return": -811.7,
+     "steps": 223,
+     "outcome": "FLEW OFF"
+    }
+   ],
+   "right": [
+    {
+     "i": 0,
+     "seed": 20000000,
+     "return": 286.9,
+     "steps": 171,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 1,
+     "seed": 20000001,
+     "return": 282.5,
+     "steps": 178,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 2,
+     "seed": 20000002,
+     "return": 248.3,
+     "steps": 156,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 3,
+     "seed": 20000003,
+     "return": 279.1,
+     "steps": 127,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 4,
+     "seed": 20000004,
+     "return": 286.0,
+     "steps": 183,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 5,
+     "seed": 20000005,
+     "return": 289.1,
+     "steps": 169,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 6,
+     "seed": 20000006,
+     "return": 78.0,
+     "steps": 102,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 7,
+     "seed": 20000007,
+     "return": 315.0,
+     "steps": 205,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 8,
+     "seed": 20000008,
+     "return": 284.7,
+     "steps": 174,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 9,
+     "seed": 20000009,
+     "return": 281.9,
+     "steps": 183,
+     "outcome": "LANDED"
+    }
+   ]
+  }
+ },
+ "wind15_first20_all_seeds": {
+  "s500k_all_s0": {
+   "mean": 116.5,
+   "median": 76.3,
+   "landed": 9,
+   "n": 20
+  },
+  "s500k_all_s1": {
+   "mean": 124.2,
+   "median": 69.4,
+   "landed": 9,
+   "n": 20
+  },
+  "s500k_all_s2": {
+   "mean": 104.1,
+   "median": 57.7,
+   "landed": 7,
+   "n": 20
+  },
+  "s500k_all_s3": {
+   "mean": 88.6,
+   "median": 30.7,
+   "landed": 6,
+   "n": 20
+  },
+  "s500k_all_s4": {
+   "mean": 102.8,
+   "median": 55.5,
+   "landed": 7,
+   "n": 20
+  },
+  "wind_s500k_s0": {
+   "mean": -433.6,
+   "median": -442.0,
+   "landed": 0,
+   "n": 20
+  },
+  "wind_s500k_s1": {
+   "mean": -271.6,
+   "median": -266.4,
+   "landed": 0,
+   "n": 20
+  },
+  "wind_s500k_s2": {
+   "mean": 190.6,
+   "median": 230.8,
+   "landed": 13,
+   "n": 20
+  },
+  "wind_s500k_s3": {
+   "mean": -731.7,
+   "median": -680.3,
+   "landed": 0,
+   "n": 20
+  },
+  "wind_s500k_s4": {
+   "mean": -148.4,
+   "median": -159.9,
+   "landed": 0,
+   "n": 20
+  }
+ },
+ "wind_still_air_vs_wind_trained": {
+  "left": {
+   "return": 7.1,
+   "steps": 119,
+   "outcome": "CRASHED"
+  },
+  "right": {
+   "return": -641.1,
+   "steps": 85,
+   "outcome": "FLEW OFF"
+  },
+  "speed": 0.5,
+  "duration_s": 7.32,
+  "size_bytes": 430404,
+  "test_index": 14,
+  "test_seed": 20000014,
+  "left_model": "results/scratch/dqn_s500k_all_s3_model.pt",
+  "right_model": "results/scratch/dqn_wind_s500k_s3_model.pt",
+  "eval_first20_wind15": {
+   "left": [
+    {
+     "i": 0,
+     "seed": 20000000,
+     "return": 23.4,
+     "steps": 89,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 1,
+     "seed": 20000001,
+     "return": 49.2,
+     "steps": 116,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 2,
+     "seed": 20000002,
+     "return": -55.9,
+     "steps": 106,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 3,
+     "seed": 20000003,
+     "return": 247.9,
+     "steps": 377,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 4,
+     "seed": 20000004,
+     "return": -5.7,
+     "steps": 133,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 5,
+     "seed": 20000005,
+     "return": 27.4,
+     "steps": 87,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 6,
+     "seed": 20000006,
+     "return": 284.9,
+     "steps": 197,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 7,
+     "seed": 20000007,
+     "return": -128.6,
+     "steps": 101,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 8,
+     "seed": 20000008,
+     "return": 244.2,
+     "steps": 801,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 9,
+     "seed": 20000009,
+     "return": 28.1,
+     "steps": 229,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 10,
+     "seed": 20000010,
+     "return": 8.8,
+     "steps": 118,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 11,
+     "seed": 20000011,
+     "return": 312.3,
+     "steps": 190,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 12,
+     "seed": 20000012,
+     "return": 81.5,
+     "steps": 97,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 13,
+     "seed": 20000013,
+     "return": 302.5,
+     "steps": 225,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 14,
+     "seed": 20000014,
+     "return": 7.1,
+     "steps": 119,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 15,
+     "seed": 20000015,
+     "return": 292.2,
+     "steps": 204,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 16,
+     "seed": 20000016,
+     "return": -41.7,
+     "steps": 109,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 17,
+     "seed": 20000017,
+     "return": 33.2,
+     "steps": 149,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 18,
+     "seed": 20000018,
+     "return": 52.0,
+     "steps": 115,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 19,
+     "seed": 20000019,
+     "return": 9.2,
+     "steps": 130,
+     "outcome": "CRASHED"
+    }
+   ],
+   "right": [
+    {
+     "i": 0,
+     "seed": 20000000,
+     "return": -1136.4,
+     "steps": 227,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 1,
+     "seed": 20000001,
+     "return": -585.8,
+     "steps": 84,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 2,
+     "seed": 20000002,
+     "return": -719.5,
+     "steps": 192,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 3,
+     "seed": 20000003,
+     "return": -1572.4,
+     "steps": 236,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 4,
+     "seed": 20000004,
+     "return": -1065.9,
+     "steps": 188,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 5,
+     "seed": 20000005,
+     "return": -271.6,
+     "steps": 291,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 6,
+     "seed": 20000006,
+     "return": -623.9,
+     "steps": 173,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 7,
+     "seed": 20000007,
+     "return": -750.8,
+     "steps": 310,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 8,
+     "seed": 20000008,
+     "return": -883.0,
+     "steps": 260,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 9,
+     "seed": 20000009,
+     "return": -961.7,
+     "steps": 124,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 10,
+     "seed": 20000010,
+     "return": -1024.8,
+     "steps": 176,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 11,
+     "seed": 20000011,
+     "return": -480.9,
+     "steps": 77,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 12,
+     "seed": 20000012,
+     "return": -1155.6,
+     "steps": 271,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 13,
+     "seed": 20000013,
+     "return": -551.2,
+     "steps": 89,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 14,
+     "seed": 20000014,
+     "return": -641.1,
+     "steps": 85,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 15,
+     "seed": 20000015,
+     "return": -522.0,
+     "steps": 77,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 16,
+     "seed": 20000016,
+     "return": -758.6,
+     "steps": 178,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 17,
+     "seed": 20000017,
+     "return": -419.6,
+     "steps": 72,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 18,
+     "seed": 20000018,
+     "return": -300.5,
+     "steps": 296,
+     "outcome": "FLEW OFF"
+    },
+    {
+     "i": 19,
+     "seed": 20000019,
+     "return": -208.9,
+     "steps": 416,
+     "outcome": "FLEW OFF"
+    }
+   ],
+   "left_mean": 88.6,
+   "right_mean": -731.7
+  }
+ },
+ "wind10_150k_vs_stabilised": {
+  "left": {
+   "return": 209.1,
+   "steps": 465,
+   "outcome": "LANDED"
+  },
+  "right": {
+   "return": 278.8,
+   "steps": 169,
+   "outcome": "LANDED"
+  },
+  "speed": 1.0,
+  "duration_s": 11.88,
+  "size_bytes": 675377,
+  "test_index": 18,
+  "test_seed": 20000018,
+  "training_seed": 2,
+  "seed3_representative": false,
+  "env": {
+   "enable_wind": true,
+   "wind_power": 10.0,
+   "turbulence_power": 1.0
+  },
+  "left_model": "results/scratch/dqn_main_s2_model.pt",
+  "right_model": "results/scratch/dqn_s500k_all_s2_model.pt",
+  "eval_first20_wind10": {
+   "0": {
+    "left": {
+     "mean": 129.9,
+     "median": 121.0,
+     "landed": 9,
+     "n": 20
+    },
+    "right": {
+     "mean": 172.1,
+     "median": 266.4,
+     "landed": 12,
+     "n": 20
+    }
+   },
+   "1": {
+    "left": {
+     "mean": 118.8,
+     "median": 110.0,
+     "landed": 8,
+     "n": 20
+    },
+    "right": {
+     "mean": 225.6,
+     "median": 282.0,
+     "landed": 16,
+     "n": 20
+    }
+   },
+   "2": {
+    "left": {
+     "mean": 164.7,
+     "median": 201.6,
+     "landed": 11,
+     "n": 20
+    },
+    "right": {
+     "mean": 217.8,
+     "median": 266.4,
+     "landed": 14,
+     "n": 20
+    }
+   },
+   "3": {
+    "left": {
+     "mean": 231.8,
+     "median": 278.7,
+     "landed": 15,
+     "n": 20
+    },
+    "right": {
+     "mean": 188.6,
+     "median": 248.4,
+     "landed": 12,
+     "n": 20
+    }
+   },
+   "4": {
+    "left": {
+     "mean": 16.5,
+     "median": 150.9,
+     "landed": 10,
+     "n": 20
+    },
+    "right": {
+     "mean": 186.8,
+     "median": 248.1,
+     "landed": 12,
+     "n": 20
+    }
+   }
+  },
+  "eval_first20_wind10_group": {
+   "left_mean_of_seed_means": 132.3,
+   "right_mean_of_seed_means": 198.2,
+   "gap_mean": 65.8,
+   "gap_std": 71.0
+  },
+  "eval_first20_wind10_episodes": {
+   "left": [
+    {
+     "i": 0,
+     "seed": 20000000,
+     "return": 21.6,
+     "steps": 97,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 1,
+     "seed": 20000001,
+     "return": 165.0,
+     "steps": 1000,
+     "outcome": "TIMED OUT"
+    },
+    {
+     "i": 2,
+     "seed": 20000002,
+     "return": 187.4,
+     "steps": 187,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 3,
+     "seed": 20000003,
+     "return": 259.1,
+     "steps": 151,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 4,
+     "seed": 20000004,
+     "return": 276.1,
+     "steps": 308,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 5,
+     "seed": 20000005,
+     "return": 264.2,
+     "steps": 224,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 6,
+     "seed": 20000006,
+     "return": 183.6,
+     "steps": 1000,
+     "outcome": "TIMED OUT"
+    },
+    {
+     "i": 7,
+     "seed": 20000007,
+     "return": 27.9,
+     "steps": 94,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 8,
+     "seed": 20000008,
+     "return": 14.0,
+     "steps": 155,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 9,
+     "seed": 20000009,
+     "return": 238.8,
+     "steps": 338,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 10,
+     "seed": 20000010,
+     "return": 249.2,
+     "steps": 327,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 11,
+     "seed": 20000011,
+     "return": 300.7,
+     "steps": 221,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 12,
+     "seed": 20000012,
+     "return": 194.1,
+     "steps": 1000,
+     "outcome": "TIMED OUT"
+    },
+    {
+     "i": 13,
+     "seed": 20000013,
+     "return": 298.1,
+     "steps": 208,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 14,
+     "seed": 20000014,
+     "return": -46.3,
+     "steps": 107,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 15,
+     "seed": 20000015,
+     "return": 172.1,
+     "steps": 1000,
+     "outcome": "TIMED OUT"
+    },
+    {
+     "i": 16,
+     "seed": 20000016,
+     "return": 237.3,
+     "steps": 533,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 17,
+     "seed": 20000017,
+     "return": -189.6,
+     "steps": 133,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 18,
+     "seed": 20000018,
+     "return": 209.1,
+     "steps": 465,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 19,
+     "seed": 20000019,
+     "return": 230.9,
+     "steps": 218,
+     "outcome": "LANDED"
+    }
+   ],
+   "right": [
+    {
+     "i": 0,
+     "seed": 20000000,
+     "return": 270.0,
+     "steps": 160,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 1,
+     "seed": 20000001,
+     "return": 256.2,
+     "steps": 310,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 2,
+     "seed": 20000002,
+     "return": -6.8,
+     "steps": 156,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 3,
+     "seed": 20000003,
+     "return": 122.9,
+     "steps": 1000,
+     "outcome": "TIMED OUT"
+    },
+    {
+     "i": 4,
+     "seed": 20000004,
+     "return": 261.5,
+     "steps": 297,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 5,
+     "seed": 20000005,
+     "return": 276.7,
+     "steps": 161,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 6,
+     "seed": 20000006,
+     "return": 292.4,
+     "steps": 161,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 7,
+     "seed": 20000007,
+     "return": 63.9,
+     "steps": 131,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 8,
+     "seed": 20000008,
+     "return": 263.7,
+     "steps": 285,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 9,
+     "seed": 20000009,
+     "return": 269.1,
+     "steps": 315,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 10,
+     "seed": 20000010,
+     "return": 38.5,
+     "steps": 119,
+     "outcome": "CRASHED"
+    },
+    {
+     "i": 11,
+     "seed": 20000011,
+     "return": 305.9,
+     "steps": 184,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 12,
+     "seed": 20000012,
+     "return": 309.4,
+     "steps": 177,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 13,
+     "seed": 20000013,
+     "return": 181.4,
+     "steps": 1000,
+     "outcome": "TIMED OUT"
+    },
+    {
+     "i": 14,
+     "seed": 20000014,
+     "return": 279.5,
+     "steps": 222,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 15,
+     "seed": 20000015,
+     "return": 282.1,
+     "steps": 207,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 16,
+     "seed": 20000016,
+     "return": 256.8,
+     "steps": 205,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 17,
+     "seed": 20000017,
+     "return": 314.8,
+     "steps": 212,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 18,
+     "seed": 20000018,
+     "return": 278.8,
+     "steps": 169,
+     "outcome": "LANDED"
+    },
+    {
+     "i": 19,
+     "seed": 20000019,
+     "return": 39.7,
+     "steps": 170,
+     "outcome": "CRASHED"
+    }
+   ]
+  }
+ }
+}
