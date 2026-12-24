@@ -25,6 +25,8 @@ import torch.nn.functional as F
 
 torch.set_num_threads(1)
 
+TRAIN_WINDS = [0, 5, 10, 15, 20]  # wind_power levels for --train-wind
+
 
 class QNet(nn.Module):
     """MLP state-action value function: 8 -> 256 -> 256 -> 4 (ReLU hidden)."""
@@ -103,11 +105,21 @@ def train(a):
     rng = np.random.default_rng(a.seed)
 
     env = gym.make("LunarLander-v3")
+    # --train-wind: the training env of each episode is drawn uniformly from five wind
+    # levels (turbulence = W / 10, W = 0 is still air). Evaluation and test stay in still air.
+    wind_envs, train_wind_levels = None, []
+    if a.train_wind:
+        wind_envs = [gym.make("LunarLander-v3") if w == 0 else
+                     gym.make("LunarLander-v3", enable_wind=True, wind_power=float(w),
+                              turbulence_power=w / 10.0) for w in TRAIN_WINDS]
     eval_env = gym.make("LunarLander-v3")
     n_obs = env.observation_space.shape[0]
     n_act = env.action_space.n
 
     online = QNet(n_obs, n_act)
+    if a.init_from:
+        # --init-from: start from a saved network instead of random weights (fine-tuning)
+        online.load_state_dict(torch.load(a.init_from))
     target = QNet(n_obs, n_act)
     target.load_state_dict(online.state_dict())
     opt = torch.optim.Adam(online.parameters(), lr=a.lr)
@@ -116,6 +128,11 @@ def train(a):
     train_returns, train_steps, eval_log, losses = [], [], [], []
     best_score, best_state, best_step = -1e9, None, 0
 
+    if a.train_wind:
+        # one extra rng draw per episode, only on this path; reset seeding is unchanged
+        k = int(rng.integers(len(TRAIN_WINDS)))
+        env = wind_envs[k]
+        train_wind_levels.append(TRAIN_WINDS[k])
     obs, _ = env.reset(seed=a.seed)
     ep_ret, ep_idx = 0.0, 0
     t0 = time.time()
@@ -166,6 +183,10 @@ def train(a):
             train_returns.append(float(ep_ret))
             train_steps.append(int(step))
             ep_ret, ep_idx = 0.0, ep_idx + 1
+            if a.train_wind:
+                k = int(rng.integers(len(TRAIN_WINDS)))
+                env = wind_envs[k]
+                train_wind_levels.append(TRAIN_WINDS[k])
             obs, _ = env.reset(seed=a.seed * 100000 + ep_idx + 1)
 
         # SB3 equivalence: train_freq=4, gradient_steps=-1 -> 4 grad steps every 4 env steps.
@@ -175,14 +196,27 @@ def train(a):
                 with torch.no_grad():
                     # --no-target uses the online net as its own target (C = 1 each step)
                     net = online if a.no_target else target
-                    q_next = net(s2).max(1).values
+                    if a.double:
+                        # Double DQN: the online net picks the action, the target net scores it
+                        a_star = online(s2).argmax(1, keepdim=True)
+                        q_next = net(s2).gather(1, a_star).squeeze(1)
+                    else:
+                        q_next = net(s2).max(1).values
                     y = r + a.gamma * (1.0 - d) * q_next
                 q = online(s).gather(1, act.unsqueeze(1)).squeeze(1)
                 loss = F.smooth_l1_loss(q, y)  # Huber loss
                 opt.zero_grad()
                 loss.backward()
+                if a.grad_clip > 0:
+                    torch.nn.utils.clip_grad_norm_(online.parameters(), a.grad_clip)
                 opt.step()
                 losses.append(float(loss.item()))
+
+        # --lr-final: linear learning-rate decay from --lr to --lr-final over the run
+        if a.lr_final is not None:
+            lr_now = a.lr + (a.lr_final - a.lr) * (step / a.total_steps)
+            for g in opt.param_groups:
+                g["lr"] = lr_now
 
         # hard target update every C steps (skipped when --no-target)
         if not a.no_target and step % a.target_update == 0:
@@ -218,6 +252,9 @@ def train(a):
            "loss_mean": float(np.mean(losses)) if losses else None,
            "loss_last": float(np.mean(losses[-200:])) if losses else None,
            "train_time_s": time.time() - t0}
+    if a.train_wind:
+        # wind level of every started training episode (last entry may be unfinished)
+        out["train_wind_levels"] = train_wind_levels
     out_path = os.path.join(a.out_dir, f"dqn_{a.tag}_s{a.seed}.json")
     os.makedirs(a.out_dir, exist_ok=True)
     with open(out_path, "w") as f:
@@ -250,8 +287,19 @@ if __name__ == "__main__":
                    help="boltzmann samples a ~ softmax(Q/tau); tau decays like eps")
     p.add_argument("--tau-start", dest="tau_start", type=float, default=1.0)
     p.add_argument("--tau-min", dest="tau_min", type=float, default=0.05)
+    p.add_argument("--init-from", dest="init_from", default="",
+                   help="path to a saved state_dict to start from (fine-tuning) instead of random weights")
+    p.add_argument("--double", action="store_true",
+                   help="Double DQN target: online net selects the next action, target net evaluates it")
+    p.add_argument("--grad-clip", dest="grad_clip", type=float, default=0.0,
+                   help="clip the gradient norm to this value (0 = off)")
+    p.add_argument("--lr-final", dest="lr_final", type=float, default=None,
+                   help="if set, decay the learning rate linearly from --lr to this value over the run")
     p.add_argument("--no-fuel-cost", dest="no_fuel_cost", action="store_true",
                    help="cancel engine fuel penalties in the training reward (reward-design ablation)")
+    p.add_argument("--train-wind", dest="train_wind", action="store_true",
+                   help="draw each training episode's wind_power uniformly from 0,5,10,15,20 "
+                        "(turbulence W/10); periodic eval and final test stay in still air")
     p.add_argument("--checkpoint-steps", dest="checkpoint_steps", default="",
                    help="comma-separated env steps at which to save the online net (stage videos)")
     p.add_argument("--eval-every", dest="eval_every", type=int, default=10_000)
